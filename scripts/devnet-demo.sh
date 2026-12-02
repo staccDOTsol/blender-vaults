@@ -101,6 +101,7 @@ if [[ "$MODE" == "live" ]]; then
     exit 1
   fi
   export SOLANA_KEYPAIR="$KEYPAIR_PATH"
+  export KEEPER_KEYPAIR_PATH="${KEEPER_KEYPAIR_PATH:-$KEYPAIR_PATH}"
   echo "---> Verifying devnet deployment artifacts..."
   bash ./scripts/build-all.sh
 fi

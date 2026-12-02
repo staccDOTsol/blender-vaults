@@ -17,7 +17,7 @@ pub use oracle::*;
 pub use predict_adapter::*;
 pub use state::*;
 
-declare_id!("B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK");
+declare_id!("55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen");
 
 #[program]
 pub mod blender_binary {

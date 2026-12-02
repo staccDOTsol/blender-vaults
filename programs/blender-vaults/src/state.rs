@@ -14,9 +14,9 @@ use crate::errors::VaultError;
 // =============================================================================
 
 pub const BLENDER_VENUE_PROGRAM_ID: Address =
-    anchor_lang::address!("B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw");
+    anchor_lang::address!("9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7");
 pub const BLENDER_BINARY_PROGRAM_ID: Address =
-    anchor_lang::address!("B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK");
+    anchor_lang::address!("55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen");
 pub const TOKEN_PROGRAM_ID: Address =
     anchor_lang::address!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 pub const TOKEN_2022_PROGRAM_ID: Address =

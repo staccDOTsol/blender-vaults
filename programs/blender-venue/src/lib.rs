@@ -13,7 +13,7 @@ pub use events::*;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw");
+declare_id!("9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7");
 
 #[program]
 pub mod blender_venue {

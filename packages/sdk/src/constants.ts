@@ -5,15 +5,15 @@ import { PublicKey } from "@solana/web3.js";
 // ============================================================================
 
 export const BLENDER_VAULTS_PROGRAM_ID = new PublicKey(
-  "AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86",
+  "8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ",
 );
 
 export const BLENDER_BINARY_PROGRAM_ID = new PublicKey(
-  "B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK",
+  "55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen",
 );
 
 export const BLENDER_VENUE_PROGRAM_ID = new PublicKey(
-  "B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw",
+  "9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7",
 );
 
 export const BLENDER_KERNEL_PROGRAM_ID = new PublicKey(

@@ -24,7 +24,7 @@ pub mod token_ext;
 pub use instructions::*;
 pub use state::{InitVaultParams, UpdateVaultParams};
 
-declare_id!("AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86");
+declare_id!("8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ");
 
 #[program]
 pub mod blender_vaults {

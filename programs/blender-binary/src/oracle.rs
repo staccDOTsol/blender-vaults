@@ -7,7 +7,7 @@ use crate::state::{
 
 /// Canonical `blender_venue` program ID for deterministic funding & price oracle settlement.
 pub const BLENDER_VENUE_PROGRAM_ID: Address =
-    anchor_lang::address!("B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw");
+    anchor_lang::address!("9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7");
 
 /// Canonical Pyth Solana Receiver (`PriceUpdateV2`) program ID.
 pub const PYTH_RECEIVER_PROGRAM_ID: Address =

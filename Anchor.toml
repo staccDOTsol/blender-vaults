@@ -6,14 +6,14 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-blender_vaults = "AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86"
-blender_binary = "B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK"
-blender_venue = "B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw"
+blender_vaults = "8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ"
+blender_binary = "55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen"
+blender_venue = "9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7"
 
 [programs.devnet]
-blender_vaults = "AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86"
-blender_binary = "B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK"
-blender_venue = "B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw"
+blender_vaults = "8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ"
+blender_binary = "55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen"
+blender_venue = "9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7"
 
 [provider]
 cluster = "localnet"
