@@ -1,0 +1,20 @@
+[toolchain]
+anchor_version = "1.0.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+blender_vaults = "AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86"
+blender_binary = "B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK"
+blender_venue = "B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw"
+
+[programs.devnet]
+blender_vaults = "AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86"
+blender_binary = "B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK"
+blender_venue = "B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"

@@ -1,0 +1,16 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"url": "https://github.com/aeyakovenko/lean-svm.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "f68a71760ee34ae2425d243d77af594bf718e8d4",
+   "name": "«lean-svm»",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "f68a71760ee34ae2425d243d77af594bf718e8d4",
+   "inherited": false,
+   "configFile": "lakefile.toml"}],
+ "name": "blender_formal",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

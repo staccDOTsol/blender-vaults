@@ -1,0 +1,307 @@
+{
+  "schemaVersion": "1.0.0",
+  "protocol": "BlenderVaults",
+  "contributor": "ANON",
+  "leanToolchain": "leanprover/lean4:v4.36.0",
+  "leanSvmRepo": "https://github.com/aeyakovenko/lean-svm",
+  "leanSvmRev": "f68a71760ee34ae2425d243d77af594bf718e8d4",
+  "totalTheorems": 38,
+  "sorryCount": 0,
+  "forbiddenAxiomCount": 0,
+  "allowedAxioms": ["propext", "Classical.choice", "Quot.sound"],
+  "certifiedElf": {
+    "module": "BlenderFormal.LeanSvmKernel",
+    "entrypoint": "BlenderFormal.LeanSvmKernel.entrypoint",
+    "artifact": "formal/artifacts/blender_kernel.cert.so",
+    "sbpfVersion": "v3",
+    "certifiedPrePeephole": true,
+    "sizeBytes": 3200,
+    "sha256": "c282294a659bfaea1c5cfe63760f9086c9f88474de04bdbddbded4fdf555c99a"
+  },
+  "modules": [
+    {
+      "name": "BlenderFormal.DeltaNeutral",
+      "file": "formal/BlenderFormal/DeltaNeutral.lean",
+      "domain": "Delta-Neutral LP × Leveraged Short",
+      "theorems": [
+        {
+          "id": "T1",
+          "name": "BlenderFormal.DeltaNeutral.delta_neutral_exact_conservation",
+          "summary": "f_LP + f_perp = 1 identically for all L > 0 and w_b >= 0",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T2",
+          "name": "BlenderFormal.DeltaNeutral.delta_neutral_zero_net_delta",
+          "summary": "Exact directional cancellation w_b * f_LP - L * f_perp = 0 (plus CPMM w_b = 0.5 corollary)",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T3",
+          "name": "BlenderFormal.DeltaNeutral.delta_neutral_positivity_and_bounds",
+          "summary": "For L > 0: 0 < f_LP <= 1 and 0 <= f_perp < 1; strictly in (0, 1) whenever w_b > 0",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T4",
+          "name": "BlenderFormal.DeltaNeutral.delta_neutral_monotonicity",
+          "summary": "f_LP is strictly increasing in leverage L and strictly decreasing in base weight w_b",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T5",
+          "name": "BlenderFormal.DeltaNeutral.delta_neutral_fixed_point_error_bound",
+          "summary": "BPS split conserves 10_000 bps conservatively; WAD (10^9) split guarantees < 1 bps net-delta error for all L <= 100x",
+          "axioms": ["propext", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.ClmmRebalance",
+      "file": "formal/BlenderFormal/ClmmRebalance.lean",
+      "domain": "CLMM Dynamic Weight & Rebalancing Convergence",
+      "theorems": [
+        {
+          "id": "T6",
+          "name": "BlenderFormal.ClmmRebalance.clmm_base_weight_bounds",
+          "summary": "Factored Q64.64 sqrt-price weight w_b(s) stays in [0, 10_000] with exact boundary values 10_000 at s_a and 0 at s_b",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T7",
+          "name": "BlenderFormal.ClmmRebalance.clmm_base_weight_strictly_decreasing",
+          "summary": "Exact algebraic identity proving CLMM base weight w_b(s) is strictly decreasing in sqrt-price s across [s_a, s_b]",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T8",
+          "name": "BlenderFormal.ClmmRebalance.rebalance_converges_within_tolerance",
+          "summary": "Single permissionless rebalanceStep restores |net_delta| strictly within tolerance (< 1 bps at WAD precision)",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T9",
+          "name": "BlenderFormal.ClmmRebalance.rebalance_equity_conservation_bounded_fees",
+          "summary": "Post-rebalance equity satisfies E - ceil(E * feeBps / 10_000) <= E' <= E and E'_LP + E'_perp = E'",
+          "axioms": ["propext", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.CashAndCarry",
+      "file": "formal/BlenderFormal/CashAndCarry.lean",
+      "domain": "Cash-and-Carry Funding Arb Solvency",
+      "theorems": [
+        {
+          "id": "T10",
+          "name": "BlenderFormal.CashAndCarry.cash_and_carry_spot_price_invariance",
+          "summary": "Matched spot + short perp cancels directional price moves identically: E1 = E0 + F under constant basis",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T11",
+          "name": "BlenderFormal.CashAndCarry.cash_and_carry_basis_shock_solvency",
+          "summary": "Vault remains strictly solvent (E1 = E0 - Q * delta_b + F > 0) across bounded basis shocks",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T12",
+          "name": "BlenderFormal.CashAndCarry.cash_and_carry_margin_above_maintenance",
+          "summary": "Perp equity stays strictly above maintenance margin across bounded mark-price upward shocks",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T13",
+          "name": "BlenderFormal.CashAndCarry.positive_funding_monotonic_nav_per_share",
+          "summary": "Positive net funding strictly increases exact rational NAV per share for all bVAULT holders",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.VaultShares",
+      "file": "formal/BlenderFormal/VaultShares.lean",
+      "domain": "ERC-4626 Virtual-Shares & bSHORT-Lx Accounting",
+      "theorems": [
+        {
+          "id": "T14",
+          "name": "BlenderFormal.VaultShares.vault_redeem_deposit_no_free_lunch",
+          "summary": "Unconditional round-trip bound: previewRedeem(previewDeposit(x, A, S), A + x, S + s) <= x for all x, A, S",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T15",
+          "name": "BlenderFormal.VaultShares.vault_round_down_solvency_and_nav_preservation",
+          "summary": "Virtual offsets (1, 1000) guarantee previewRedeem(s, A, S) <= A unconditionally and non-decreasing backing",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T16",
+          "name": "BlenderFormal.VaultShares.vault_universal_anti_inflation_attack",
+          "summary": "Universal first-depositor donation immunity: attacker redemption <= a + D unconditionally (0 profit)",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T17",
+          "name": "BlenderFormal.VaultShares.vault_withdraw_mint_round_up_favors_vault",
+          "summary": "Ceiling rounding on previewWithdraw and previewMint strictly favors existing vault shareholders",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T18",
+          "name": "BlenderFormal.VaultShares.short_receipt_leverage_conservation_and_solvency",
+          "summary": "Composable Token-2022 bSHORT-Lx receipt mint satisfies T14-T16 and bounded 1x-20x notional scaling",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.BinaryMarkets",
+      "file": "formal/BlenderFormal/BinaryMarkets.lean",
+      "domain": "SPL Binary Oracle Pair, Binary Option & pm-AMM",
+      "theorems": [
+        {
+          "id": "T19",
+          "name": "BlenderFormal.BinaryMarkets.binary_pair_split_mint_locks_exact_collateral",
+          "summary": "Complete-set splitMint(n) locks exact n * U collateral and preserves escrow = passSupply * U = failSupply * U",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T20",
+          "name": "BlenderFormal.BinaryMarkets.binary_pair_symmetric_merge_no_drain",
+          "summary": "Symmetric mergeBurn(n) burns exact n PASS and n FAIL, closing SPL binary-oracle-pair asymmetric drain",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T21",
+          "name": "BlenderFormal.BinaryMarkets.binary_pair_slot_disjointness_and_irreversible_decide",
+          "summary": "Strict mintEndSlot < decideEndSlot disjointness closes slot == mint_end_slot frontrun; Decide is one-way",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T22",
+          "name": "BlenderFormal.BinaryMarkets.binary_pair_post_settlement_redeem_solvent",
+          "summary": "Winner redemption transfers k * U <= escrow while losing side redeems for 0 with escrow intact",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T23",
+          "name": "BlenderFormal.BinaryMarkets.binary_option_four_quadrant_netting_exact",
+          "summary": "All 4 netting quadrants preserve longSupply = shortSupply = circulation and fix SPL Case 2 (n_b+n_s)-n underflow",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T24",
+          "name": "BlenderFormal.BinaryMarkets.binary_option_settlement_zero_sum_conservation",
+          "summary": "Post-settlement redemption trace is strictly zero-sum with zero stranded dust upon full redemption",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T25",
+          "name": "BlenderFormal.BinaryMarkets.pm_amm_complete_set_solvency_invariant",
+          "summary": "Paradigm Gaussian pm-AMM backed by 1:1 complete sets satisfies R >= |Y_circ - N_circ| * U and 100% outcome solvency",
+          "axioms": ["propext", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.SvmTransitions",
+      "file": "formal/BlenderFormal/SvmTransitions.lean",
+      "domain": "Anchor v2 / SVM Account Constraints & No-Rug",
+      "theorems": [
+        {
+          "id": "T26",
+          "name": "BlenderFormal.SvmTransitions.svm_signer_owner_and_discriminator_gate",
+          "summary": "Wrong program owner, non-writable account, bad discriminator, or missing signer rejects with w' = w",
+          "axioms": ["propext"]
+        },
+        {
+          "id": "T27",
+          "name": "BlenderFormal.SvmTransitions.svm_zero_operator_key_no_rug_non_interference",
+          "summary": "Percolator-lean style non-interference: no admin/keeper call can drain collateral, pause withdraws, or breach hard caps",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T28",
+          "name": "BlenderFormal.SvmTransitions.svm_pda_canonical_and_cpi_program_pinning",
+          "summary": "Token CPIs reject spoofed programs outside {SPL Token, Token-2022} and reject non-canonical PDAs",
+          "axioms": ["propext"]
+        },
+        {
+          "id": "T29",
+          "name": "BlenderFormal.SvmTransitions.svm_reentrancy_lock_and_no_self_aliasing",
+          "summary": "Active reentrancy lock or aliased src==dst token accounts unconditionally abort with w' = w",
+          "axioms": ["propext"]
+        },
+        {
+          "id": "T30",
+          "name": "BlenderFormal.SvmTransitions.svm_checked_arithmetic_no_silent_wrap",
+          "summary": "Checked 64-bit arithmetic aborts cleanly on overflow/underflow/div-zero; ok results match exact Nat",
+          "axioms": ["propext", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.LeanSvmKernel",
+      "file": "formal/BlenderFormal/LeanSvmKernel.lean",
+      "domain": "Executable Lean-SVM Certified sBPF v3 Kernel",
+      "theorems": [
+        {
+          "id": "T31",
+          "name": "BlenderFormal.LeanSvmKernel.svm_kernel_rejects_wrong_owner_or_bad_layout",
+          "summary": "Executable SolanaM kernel rejects non-writable, wrong-owner, wrong-size, or bad-magic buffers with s' = s",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T32",
+          "name": "BlenderFormal.LeanSvmKernel.svm_kernel_delta_split_conserves_10000_bps",
+          "summary": "sBPF ComputeDeltaSplit writes fLp + fPerp = 10_000 in SvmState.mem while framing all other account bytes",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T33",
+          "name": "BlenderFormal.LeanSvmKernel.svm_kernel_deposit_preserves_share_price_solvency",
+          "summary": "sBPF DepositShares preserves virtual-shares backing monotonicity directly over SvmState.mem",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T34",
+          "name": "BlenderFormal.LeanSvmKernel.svm_kernel_binary_mint_conserves_escrow",
+          "summary": "sBPF BinaryMintPair conserves passSupply = failSupply = binaryEscrow and rejects once settled",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        }
+      ]
+    },
+    {
+      "name": "BlenderFormal.EcoLeverage",
+      "file": "formal/BlenderFormal/EcoLeverage.lean",
+      "domain": "Eco-Wide Bidirectional Leverage & Multi-Venue Routing",
+      "theorems": [
+        {
+          "id": "T35",
+          "name": "BlenderFormal.EcoLeverage.reverse_cash_and_carry_delta_neutral_and_solvency",
+          "summary": "Reverse Cash-and-Carry (borrowed base + levered LONG perp) cancels directional spot moves and preserves solvency across basis shocks",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T36",
+          "name": "BlenderFormal.EcoLeverage.reverse_cash_and_carry_negative_funding_monotonic_nav",
+          "summary": "Negative funding exceeding borrow cost monotonically raises exact rational vault NAV per share",
+          "axioms": ["propext", "Classical.choice", "Quot.sound"]
+        },
+        {
+          "id": "T37",
+          "name": "BlenderFormal.EcoLeverage.hybrid_borrow_lp_gamma_super_capital_efficiency",
+          "summary": "Hybrid Borrow-Base + Perp Gamma achieves super-100% LP capital efficiency (V_LP > E) while preserving exact zero net delta",
+          "axioms": ["propext", "Quot.sound"]
+        },
+        {
+          "id": "T38",
+          "name": "BlenderFormal.EcoLeverage.multi_venue_split_delta_aggregation_conservation",
+          "summary": "Multi-venue split-delta routing conserves aggregate equity and signed delta across arbitrary Solana perp/borrow/CLMM legs",
+          "axioms": ["propext", "Quot.sound"]
+        }
+      ]
+    }
+  ]
+}

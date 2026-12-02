@@ -1,0 +1,560 @@
+// Solana Eco-Wide Delta-Neutral Leverage, Funding & Permissionless Bank Registry
+// Synced verbatim with docs/solana-dn-leverage-map.md §7 (Dec 2, 2026 Live Verified)
+// Attribution: ANON / BlenderVaults (Apache-2.0)
+
+export type VenueCategory =
+  | 'banks-prime'
+  | 'perps'
+  | 'rates-yield'
+  | 'flash'
+  | 'binary'
+  | 'collateral';
+
+export type VenueStatusTag = 'LIVE TIER-1' | 'PRIME · 0 bps FLASH' | 'LIVE' | 'CAUTION (Cap ≤20%)' | 'CAVEAT (No Funding)';
+
+export interface EcoVenue {
+  id: string;
+  registryCode: string; // e.g. venue_kind=1, borrow_kind=1, flash_kind=1
+  name: string;
+  category: VenueCategory;
+  categoryLabel: string;
+  statusTag: VenueStatusTag;
+  programId: string;
+  maxLeverage: string;
+  maxLtvPct: number;
+  fundingOrBorrowApr: string;
+  effectiveFlpPct: number;
+  bidirectional: boolean;
+  permissionless: boolean;
+  token2022: boolean;
+  dnRole: string;
+  note: string;
+}
+
+export interface PermissionlessBank {
+  id: string;
+  symbol: string;
+  mintAddress: string;
+  decimals: number;
+  standard: 'Token-2022' | 'SPL';
+  venueSource: 'BlenderVenue Bank' | 'Marginfi v2' | 'Project 0 (p0)' | 'Jupiter Lend v2' | 'Kamino v2';
+  totalDepositsUsd: number;
+  totalBorrowsUsd: number;
+  supplyAprPct: number;
+  borrowAprPct: number;
+  maxLtvPct: number;
+  userSupplied: number;
+  userBorrowed: number;
+  oraclePriceUsd: number;
+}
+
+export interface PairPreset {
+  id: string;
+  label: string;
+  baseSymbol: string;
+  quoteSymbol: string;
+  baseMint: string;
+  quoteMint: string;
+  baseDecimals: number;
+  quoteDecimals: number;
+  spotPrice: number;
+  fundingAprPct: number;
+  ammFeeAprPct: number;
+}
+
+export const SUNSET_EXCLUDED_PROTOCOLS = [
+  'Mango v4 (shut Jan 2025)',
+  'Carrot (shut Apr 2026)',
+  'Flash Trade (wound down Aug–Sep 2026)',
+  'Adrena (shut Aug 2026)',
+  'GooseFX Perps (sunset)',
+  'Switchboard Solana (sunset)',
+  'Zeta L1 (pivoted to Bullet)',
+  'Francium & Tulip (deprecated)',
+];
+
+export const PAIR_PRESETS: PairPreset[] = [
+  {
+    id: 'sol-usdc',
+    label: 'SOL / USDC',
+    baseSymbol: 'SOL',
+    quoteSymbol: 'USDC',
+    baseMint: 'So11111111111111111111111111111111111111112',
+    quoteMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    baseDecimals: 9,
+    quoteDecimals: 6,
+    spotPrice: 184.5,
+    fundingAprPct: 24.8,
+    ammFeeAprPct: 46.2,
+  },
+  {
+    id: 'jitosol-usdg',
+    label: 'JitoSOL / USDG (T22)',
+    baseSymbol: 'JitoSOL',
+    quoteSymbol: 'USDG',
+    baseMint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+    quoteMint: '4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7',
+    baseDecimals: 9,
+    quoteDecimals: 6,
+    spotPrice: 214.2,
+    fundingAprPct: 24.8,
+    ammFeeAprPct: 39.5,
+  },
+  {
+    id: 'eth-cash',
+    label: 'ETH / $CASH (T22)',
+    baseSymbol: 'ETH',
+    quoteSymbol: '$CASH',
+    baseMint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs',
+    quoteMint: 'CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH',
+    baseDecimals: 8,
+    quoteDecimals: 6,
+    spotPrice: 3420.0,
+    fundingAprPct: 16.4,
+    ammFeeAprPct: 34.0,
+  },
+  {
+    id: 'btc-usdc',
+    label: 'cbBTC / USDC',
+    baseSymbol: 'cbBTC',
+    quoteSymbol: 'USDC',
+    baseMint: 'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij',
+    quoteMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    baseDecimals: 8,
+    quoteDecimals: 6,
+    spotPrice: 98_400.0,
+    fundingAprPct: 14.2,
+    ammFeeAprPct: 28.5,
+  },
+  {
+    id: 'jup-usdc',
+    label: 'JUP / USDC (Neg Funding)',
+    baseSymbol: 'JUP',
+    quoteSymbol: 'USDC',
+    baseMint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    quoteMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    baseDecimals: 6,
+    quoteDecimals: 6,
+    spotPrice: 1.18,
+    fundingAprPct: -19.6,
+    ammFeeAprPct: 62.4,
+  },
+];
+
+export const ECO_VENUES: EcoVenue[] = [
+  // Permissionless Banks & Prime Brokerage (borrow_venue_kind 0..6)
+  {
+    id: 'marginfi-p0',
+    registryCode: 'borrow=1 · flash=2',
+    name: 'Marginfi v2 + Project 0 (0.xyz)',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'PRIME · 0 bps FLASH',
+    programId: 'MFv2hWf31Z9kbCa1snEPYctwafyhdvnV7FZnsebVacA',
+    maxLeverage: 'Unified Multi-Venue PM',
+    maxLtvPct: 85,
+    fundingOrBorrowApr: '0 bps Flash · Prime Util',
+    effectiveFlpPct: 215,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Unified Cross-Margin (Kamino/Jup/Marginfi) + Permissionless Banks',
+    note: 'Exposes lending_pool_add_bank_permissionless (7fbb7922) & 0 bps flashloans (0e8321dc/697cc96a) via @0dotxyz/p0-ts-sdk.',
+  },
+  {
+    id: 'jupiter-lend-v2',
+    registryCode: 'borrow=3 · flash=1',
+    name: 'Jupiter Lend v2 (Fluid Smart Debt)',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'PRIME · 0 bps FLASH',
+    programId: 'jupr81YtYssSyPt8jbnGuiWon5f6x9TcDEFxYe3Bdzi',
+    maxLeverage: '87%–90% Smart LTV',
+    maxLtvPct: 90,
+    fundingOrBorrowApr: '~4.5% Net Smart Debt',
+    effectiveFlpPct: 180,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Smart Collateral & Smart Debt (Debt Earns DEX Swap Fees!) + 0 bps Flash',
+    note: 'Liquidity jupeiUmn... provides 0 bps flash loans (primary rescue default) while Smart Debt cuts base borrow drag.',
+  },
+  {
+    id: 'defituna',
+    registryCode: 'venue=17 · borrow=4',
+    name: 'DefiTuna + Fusion AMM (5× CLMM)',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'LIVE TIER-1',
+    programId: 'tuna4uSQZncNeeiAMKbstuxA9CUkHH6HmC64wgmnogD',
+    maxLeverage: '5× Leveraged CLMM',
+    maxLtvPct: 85,
+    fundingOrBorrowApr: '6.5% Base Borrow',
+    effectiveFlpPct: 285,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Stack B Engine: 3× Borrow-Base CLMM + 5% Gamma Perp = 285% f_LP',
+    note: 'Fusion AMM (fUSioN9Y...) + Orca leveraged CLMM lifts Net APR to +129.7% and survives +42% / -54% shocks.',
+  },
+  {
+    id: 'blender-bank',
+    registryCode: 'venue=0 · borrow=0',
+    name: 'BlenderVenue Native Bank (PDA)',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'LIVE TIER-1',
+    programId: 'B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw',
+    maxLeverage: 'Up to 85% LTV',
+    maxLtvPct: 85,
+    fundingOrBorrowApr: 'Dynamic Util Curve',
+    effectiveFlpPct: 185,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: '100% Permissionless Any-Mint Bank (ix #13..16) for Reverse C&C',
+    note: 'Zero whitelist; any SPL or Token-2022 mint initializes PDA [b"venue_bank", mint] for live LiteSVM/Devnet CPI.',
+  },
+  {
+    id: 'kamino-v2',
+    registryCode: 'borrow=2 · flash=3',
+    name: 'Kamino Lend v2 / Multiply / kTokens',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'LIVE TIER-1',
+    programId: 'KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD',
+    maxLeverage: '90% eMode (10× LST)',
+    maxLtvPct: 90,
+    fundingOrBorrowApr: '1–5 bps Flash · Util',
+    effectiveFlpPct: 195,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'kTokens LP-as-Collateral (6LtLpn...) + Top-Level Sibling Flash',
+    note: 'Accepts active CLMM kTokens as collateral; flash loans strictly use top-level sibling ix (no nested CPI).',
+  },
+  {
+    id: 'loopscale',
+    registryCode: 'borrow=5',
+    name: 'Loopscale Creditbook (Fixed-Rate)',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'LIVE TIER-1',
+    programId: '1oopBoJG58DgkUVKkEzKgyG9dvRmpgeEm1AVjoHkF78',
+    maxLeverage: 'Fixed-Rate LP / JLP / PT',
+    maxLtvPct: 85,
+    fundingOrBorrowApr: '5.4% Fixed-Term',
+    effectiveFlpPct: 210,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Orderbook Fixed-Rate Borrow Eliminating Utilization Spike Risk',
+    note: 'Locks zero-spread fixed borrow rates against LP, JLP, and Exponent PTs via atomic Jito Loops.',
+  },
+  {
+    id: 'save-nx',
+    registryCode: 'borrow=6 · borrow=10',
+    name: 'Save (Solend) · NX Finance · Vectis',
+    category: 'banks-prime',
+    categoryLabel: 'Banks & Prime',
+    statusTag: 'LIVE',
+    programId: 'So1endDq2YkqhipRh3WViPa8hdiSpxWy6z3Z6tMCpAo',
+    maxLeverage: '75–85% LTV / 10× JLP',
+    maxLtvPct: 85,
+    fundingOrBorrowApr: '10 bps Flash · Util',
+    effectiveFlpPct: 165,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Permissionless Isolated SPL Pools & Long-Tail Borrow Fallback',
+    note: 'Provides isolated long-tail SPL borrow markets and Fulcrum JLP leverage loops.',
+  },
+  // Perps & Perp Aggregators (venue_kind 1, 2, 7..16)
+  {
+    id: 'phoenix-perps',
+    registryCode: 'venue=1',
+    name: 'Phoenix Perpetuals (Rise / Ember)',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'LIVE TIER-1',
+    programId: 'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih',
+    maxLeverage: '40× CLOB Perps',
+    maxLtvPct: 95,
+    fundingOrBorrowApr: '+24.8% Two-Sided CLOB',
+    effectiveFlpPct: 98.8,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Primary L1 Pinocchio CPI Perp Leg + Ember Token-2022 + Hawkeye',
+    note: 'Zero borrow-fee drag; deterministic zero-copy PerpAssetMap & Flight builder attribution.',
+  },
+  {
+    id: 'pacifica-bulk',
+    registryCode: 'venue=7 · venue=8',
+    name: 'Pacifica (50×) · BULK (Bulk-Agave 50×)',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'LIVE TIER-1',
+    programId: 'PCFA5iYgmqK6MqPhWNKg7Yv7auX7VZ4Cx7T1eJyrAMH',
+    maxLeverage: '50× Unified / -70% PM',
+    maxLtvPct: 96,
+    fundingOrBorrowApr: '+18%–32% Bi-Dir CLOB',
+    effectiveFlpPct: 99.0,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'High-Volume Hybrid CLOB + BULK Validator-Sidecar Portfolio Margin',
+    note: 'BULK portfolio margin cuts isolated margin requirements up to 70% on opposing hedges.',
+  },
+  {
+    id: 'deriverse',
+    registryCode: 'venue=9',
+    name: 'Deriverse (100% On-Chain Spot+Perp+Opt)',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'LIVE',
+    programId: 'DRVSpZ2YUYYKgZP8XtLhAGtT1zYSCKzeHfb4DgRnrgqD',
+    maxLeverage: '20× Unified L1 CPI',
+    maxLtvPct: 95,
+    fundingOrBorrowApr: 'Two-Sided L1 Funding',
+    effectiveFlpPct: 97.6,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Native Atomic L1 Spot + Perp + On-Chain Options Composability',
+    note: '100% on-chain settlement compatible with atomic keeper rebalance bundles.',
+  },
+  {
+    id: 'ranger-percolator',
+    registryCode: 'venue=11 · venue=13',
+    name: 'Ranger SOR · Percolator Slabs · Wasabi · Parcl',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'LIVE',
+    programId: '3parcLrT7WnXAcyPfkCz49oofuuf2guUKkjuFkAhZW8Y',
+    maxLeverage: '20×–50× Multi-Venue',
+    maxLtvPct: 94,
+    fundingOrBorrowApr: 'Best-Funding Split SOR',
+    effectiveFlpPct: 98.5,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Stack D Split-Delta SOR + Permissionless Percolator SPL Slabs',
+    note: 'Caps single-venue exposure <=40% (anti-Carrot guard) while routing highest positive/negative funding.',
+  },
+  {
+    id: 'gmtrade',
+    registryCode: 'venue=10',
+    name: 'GMTrade (ex-GMXSOL · up to 500×)',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'LIVE',
+    programId: 'Gmso1uvJnLbawvw7yezdfCDcPydwW2s2iqG3w6MDucLo',
+    maxLeverage: 'Up to 500× GM/GLV',
+    maxLtvPct: 98,
+    fundingOrBorrowApr: 'Funding − Util Borrow',
+    effectiveFlpPct: 99.8,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Ultra-High-L Gamma Sleeve ONLY When Funding > Borrow + 400 bps',
+    note: 'Router automatically verifies net positive funding spread over utilization borrow rate before routing.',
+  },
+  {
+    id: 'drift-velocity',
+    registryCode: 'venue=2',
+    name: 'Drift v2 → Velocity DEX (HLM 50×–101×)',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'CAUTION (Cap ≤20%)',
+    programId: 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH',
+    maxLeverage: '50×–101× HLM (Capped)',
+    maxLtvPct: 95,
+    fundingOrBorrowApr: 'USDT Perps Hourly',
+    effectiveFlpPct: 99.0,
+    bidirectional: true,
+    permissionless: false,
+    token2022: true,
+    dnRole: 'Hard Risk Cap ≤20% Allocation (Post-Apr 2026 Exploit / Nov 25 Halt)',
+    note: 'Live Dec 2, 2026 risk guard caps Velocity exposure <=20% while deposit restrictions remain active.',
+  },
+  {
+    id: 'jupiter-perps',
+    registryCode: 'venue=12',
+    name: 'Jupiter Perps (JLP Pool)',
+    category: 'perps',
+    categoryLabel: 'Perps & Aggregators',
+    statusTag: 'CAVEAT (No Funding)',
+    programId: 'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu',
+    maxLeverage: '100× Pool Perps',
+    maxLtvPct: 96,
+    fundingOrBorrowApr: 'Borrow Fee ONLY (0 Fund)',
+    effectiveFlpPct: 99.0,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'EXCLUDED from Cash-and-Carry · Gamma Hedge ONLY When LP >> Borrow',
+    note: 'JLP charges continuous hourly borrow fee to shorts with zero P2P funding payout.',
+  },
+  // Yield & Rate Strips
+  {
+    id: 'exponent-ratex',
+    registryCode: 'borrow=7 · 8 · 9',
+    name: 'Exponent Finance v2 · RateX · Sandglass',
+    category: 'rates-yield',
+    categoryLabel: 'Rate & Yield Strips',
+    statusTag: 'LIVE TIER-1',
+    programId: 'ExponentnaRg3CQbW6dqQNZKXp7gtZ9DGMp1cwC4HAS7',
+    maxLeverage: '4×–8× PT Fixed Loops',
+    maxLtvPct: 85,
+    fundingOrBorrowApr: 'Fixed PT / Lev YT',
+    effectiveFlpPct: 160,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Zero-Coupon Fixed-Rate PT Collateral + Leveraged YT Rate Swaps',
+    note: 'Strip volatile funding/LP APYs into fixed-rate PTs looped on Loopscale or Kamino.',
+  },
+  // Flash Loans
+  {
+    id: 'flash-loans',
+    registryCode: 'flash=1 · 2 · 3 · 4',
+    name: '0 bps Flash Rescue (Jupiter Lend + Marginfi/p0 + Kamino)',
+    category: 'flash',
+    categoryLabel: 'Flash Rescue',
+    statusTag: 'PRIME · 0 bps FLASH',
+    programId: 'jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC',
+    maxLeverage: '∞ Intraslot Atomic',
+    maxLtvPct: 100,
+    fundingOrBorrowApr: '0 bps (Jup & p0) / 1–5 bps',
+    effectiveFlpPct: 285,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Zero-Capital Atomic DN Open, Loop, Unwind & Margin Rescue',
+    note: 'Jupiter Lend & Marginfi/p0 charge 0 bps flash fees; Kamino requires top-level sibling ix (no nested CPI).',
+  },
+  // Binary Tail Shields
+  {
+    id: 'predict-world',
+    registryCode: 'venue=18 · 19 · 20',
+    name: '$PREDICT pm-AMM · DFlow/Kalshi · World prediCt',
+    category: 'binary',
+    categoryLabel: 'Binary Tail Shields',
+    statusTag: 'LIVE TIER-1',
+    programId: 'EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV',
+    maxLeverage: 'Gaussian Bounded LVR',
+    maxLtvPct: 100,
+    fundingOrBorrowApr: '+119.7% Sharpe Stack E',
+    effectiveFlpPct: 285,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'OUT_OF_RANGE & FUNDING_NEG Tail Shields (CPI ix #10)',
+    note: 'Solana-native Boros gap-filler: caps Stack E tail drawdown on > ±55% breakouts.',
+  },
+  // Yielding Collateral
+  {
+    id: 'yielding-collateral',
+    registryCode: 'collateral=3..16',
+    name: 'Yielding Margin (syrupUSDC · USDY · sUSDe · JitoSOL · INF · fragSOL · $CASH)',
+    category: 'collateral',
+    categoryLabel: 'Yielding Collateral',
+    statusTag: 'LIVE TIER-1',
+    programId: 'AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj',
+    maxLeverage: 'Up to 90% eMode (10×)',
+    maxLtvPct: 90,
+    fundingOrBorrowApr: '+5.5%–12% Native Yield',
+    effectiveFlpPct: 180,
+    bidirectional: true,
+    permissionless: true,
+    token2022: true,
+    dnRole: 'Eliminates Dead Margin Drag (+7.5%–10% LST Carry on Spot Leg)',
+    note: 'Holding JitoSOL/INF/JupSOL keeps Cash-and-Carry +EV even when perp funding dips to -5% APR!',
+  },
+];
+
+export function createInitialBanks(): PermissionlessBank[] {
+  return [
+    {
+      id: 'bank-sol-mfi',
+      symbol: 'SOL',
+      mintAddress: 'So11111111111111111111111111111111111111112',
+      decimals: 9,
+      standard: 'SPL',
+      venueSource: 'Marginfi v2',
+      totalDepositsUsd: 184_500_000,
+      totalBorrowsUsd: 112_400_000,
+      supplyAprPct: 5.1,
+      borrowAprPct: 6.5,
+      maxLtvPct: 85,
+      userSupplied: 45,
+      userBorrowed: 18,
+      oraclePriceUsd: 184.5,
+    },
+    {
+      id: 'bank-usdc-p0',
+      symbol: 'syrupUSDC / USDC',
+      mintAddress: 'AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj',
+      decimals: 6,
+      standard: 'SPL',
+      venueSource: 'Project 0 (p0)',
+      totalDepositsUsd: 242_800_000,
+      totalBorrowsUsd: 168_900_000,
+      supplyAprPct: 8.4,
+      borrowAprPct: 6.2,
+      maxLtvPct: 85,
+      userSupplied: 15_000,
+      userBorrowed: 4_000,
+      oraclePriceUsd: 1.0,
+    },
+    {
+      id: 'bank-jup-smart',
+      symbol: 'JupSOL (Smart Debt)',
+      mintAddress: 'jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v',
+      decimals: 9,
+      standard: 'SPL',
+      venueSource: 'Jupiter Lend v2',
+      totalDepositsUsd: 96_400_000,
+      totalBorrowsUsd: 64_100_000,
+      supplyAprPct: 8.6,
+      borrowAprPct: 4.5,
+      maxLtvPct: 87,
+      userSupplied: 25,
+      userBorrowed: 8,
+      oraclePriceUsd: 206.4,
+    },
+    {
+      id: 'bank-usdg-bv',
+      symbol: 'USDG (T22 Bank)',
+      mintAddress: '4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7',
+      decimals: 6,
+      standard: 'Token-2022',
+      venueSource: 'BlenderVenue Bank',
+      totalDepositsUsd: 14_620_000,
+      totalBorrowsUsd: 8_940_000,
+      supplyAprPct: 5.8,
+      borrowAprPct: 6.8,
+      maxLtvPct: 85,
+      userSupplied: 10_000,
+      userBorrowed: 0,
+      oraclePriceUsd: 1.0,
+    },
+    {
+      id: 'bank-jup-bv',
+      symbol: 'JUP (Neg-Funding Borrow)',
+      mintAddress: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+      decimals: 6,
+      standard: 'SPL',
+      venueSource: 'BlenderVenue Bank',
+      totalDepositsUsd: 9_850_000,
+      totalBorrowsUsd: 5_420_000,
+      supplyAprPct: 4.9,
+      borrowAprPct: 6.4,
+      maxLtvPct: 75,
+      userSupplied: 0,
+      userBorrowed: 2_500,
+      oraclePriceUsd: 1.18,
+    },
+  ];
+}

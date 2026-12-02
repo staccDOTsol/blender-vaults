@@ -1,0 +1,27 @@
+{
+  "name": "@blender-vaults/actions",
+  "version": "0.1.0",
+  "description": "Solana Actions & Blinks v2.2 HTTP server (Solflare-compatible) for BlenderVaults 1-click deposits, leveraged shorts, and binary hedges",
+  "author": "ANON <anon@blendervaults.xyz>",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "bun run src/server.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@blender-vaults/sdk": "link:../sdk",
+    "@solana/actions": "^1.6.6",
+    "@solana/spl-token": "^0.4.14",
+    "@solana/web3.js": "^1.98.4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "@types/node": "^22.13.4",
+    "typescript": "^5.7.3"
+  }
+}
