@@ -69,6 +69,22 @@ export const Header: React.FC<HeaderProps> = ({
       <header className="terminal-header">
         <div className="header-inner">
           <div className="brand-group">
+            <a
+              href="/"
+              className="btn btn-sm"
+              style={{
+                textDecoration: 'none',
+                padding: '4px 9px',
+                fontSize: 11.5,
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: '#E6E2F5',
+                marginRight: 4,
+              }}
+              title="Back to toroSOL Mainnet Terminal"
+            >
+              ← toroSOL
+            </a>
             <div className="brand-mark" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
                 <path d="M12 50L32 10L52 50H42.5L32 29L21.5 50H12Z" fill="#FF9C24" />

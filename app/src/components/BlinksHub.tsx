@@ -37,7 +37,7 @@ const BLINKS: BlinkSpec[] = [
     instruction: 'blender_vaults::deposit (#5)',
     programId: PROGRAM_IDS.blenderVaults,
     mintSymbol: 'bVAULT-DNLP',
-    mintAddress: 'BVdn7xToken2022ShareMintCLMM3x11111111111111',
+    mintAddress: '6gVze9WAr9e5qY8NQ2eZdw2BiGvLN7h3dFgJR7ZezkL6',
     cuEstimate: 48_400,
   },
   {
@@ -47,12 +47,12 @@ const BLINKS: BlinkSpec[] = [
     tag: 'bSHORT-Lx · Positive Funding',
     tagTone: 'crimson',
     description:
-      '1-click Solflare Blink to mint standalone bSHORT-Lx receipts earning positive perp funding inside a [2.5x–3.5x] leverage band.',
+      '1-click Solflare Blink to mint standalone bSHORT-Lx receipts earning positive perp funding inside a [2.5x-3.5x] leverage band.',
     presets: [250, 1000, 5000],
     instruction: 'blender_vaults::mint_short_receipt (#1)',
     programId: PROGRAM_IDS.blenderVaults,
     mintSymbol: 'bSHORT-3x',
-    mintAddress: 'BSh3xToken2022ComposableShortSOL111111111111',
+    mintAddress: '85uVh4QS9aC3vwhbTaXE8K36QKaV64CRQctzkarysRTe',
     cuEstimate: 64_200,
   },
   {
@@ -67,7 +67,7 @@ const BLINKS: BlinkSpec[] = [
     instruction: 'blender_vaults::mint_long_receipt (#14)',
     programId: PROGRAM_IDS.blenderVaults,
     mintSymbol: 'bLONG-3x',
-    mintAddress: 'BLg3xToken2022ComposableLongJUP1111111111111',
+    mintAddress: '5VwaVWkSErWZ4kXiLwMtjkzNcXgSbwJMZeDz9e6osobd',
     cuEstimate: 64_200,
   },
   {
@@ -82,7 +82,7 @@ const BLINKS: BlinkSpec[] = [
     instruction: 'blender_binary::buy_outcome_amm (#5)',
     programId: PROGRAM_IDS.blenderBinary,
     mintSymbol: 'FUNDING_NEG',
-    mintAddress: 'FNg9Token2022FundingNegFailMint1111111111111',
+    mintAddress: '9MMAxrt4x3qmubioJU9eboSDb1gdvJMKBmtj2z64miqX',
     cuEstimate: 54_800,
   },
 ];
@@ -104,7 +104,7 @@ export const BlinksHub: React.FC<BlinksHubProps> = ({
 
   const pair = PAIR_PRESETS.find((p) => p.id === pairId) ?? PAIR_PRESETS[0];
   const baseUrl =
-    hostOrigin === 'prod' ? 'https://actions.blendervaults.xyz' : 'http://127.0.0.1:3001';
+    hostOrigin === 'prod' ? 'https://torosol.fun' : 'http://127.0.0.1:3001';
 
   const copyText = (id: string, text: string) => {
     if (navigator.clipboard) {

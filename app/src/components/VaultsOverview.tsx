@@ -142,7 +142,7 @@ export const VaultsOverview: React.FC<VaultsOverviewProps> = ({
         instructionName: 'blender_vaults::deposit (#5)',
         estimatedCUs: 48_400,
         tokenMints: [
-          { symbol: 'USDC', standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdc },
+          { symbol: 'USDC', standard: 'SPL', address: PROGRAM_IDS.mainnetUsdc },
           {
             symbol: activeDrawerVault.ticker,
             standard: 'Token-2022',
@@ -186,7 +186,7 @@ export const VaultsOverview: React.FC<VaultsOverviewProps> = ({
             standard: 'Token-2022',
             address: activeDrawerVault.shareMintAddress,
           },
-          { symbol: 'USDC', standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdc },
+          { symbol: 'USDC', standard: 'SPL', address: PROGRAM_IDS.mainnetUsdc },
         ],
         slippageBounds: `min_quote_out >= ${formatFullUsd(drawerPreview.minOut)} USDC (${(slippageBps / 100).toFixed(2)}%)`,
         items: [

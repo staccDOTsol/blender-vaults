@@ -75,6 +75,19 @@ export const SUNSET_EXCLUDED_PROTOCOLS = [
 
 export const PAIR_PRESETS: PairPreset[] = [
   {
+    id: 'torosol-usdc',
+    label: 'toroSOL / USDC (Live Mainnet)',
+    baseSymbol: 'toroSOL',
+    quoteSymbol: 'USDC',
+    baseMint: 'Gmd2K22WVRjhMH7eFfAWNa2y782zKSgHcgd8Gd457Mzt',
+    quoteMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    baseDecimals: 9,
+    quoteDecimals: 6,
+    spotPrice: 203.44,
+    fundingAprPct: 24.8,
+    ammFeeAprPct: 48.5,
+  },
+  {
     id: 'sol-usdc',
     label: 'SOL / USDC',
     baseSymbol: 'SOL',

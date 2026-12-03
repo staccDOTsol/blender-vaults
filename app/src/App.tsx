@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { Connection, PublicKey } from '@solana/web3.js';
 import { CheckCircle2, Cpu, PlusCircle, ShieldCheck, X } from 'lucide-react';
 import { Header, type TabId } from './components/Header';
 import { VaultsOverview } from './components/VaultsOverview';
@@ -11,6 +12,11 @@ import { BlinksHub } from './components/BlinksHub';
 import { TxPreviewModal } from './components/TxPreviewModal';
 import { PermissionlessLaunchModal } from './components/PermissionlessLaunchModal';
 import { useWalletStandard, type TxPreviewRequest } from './wallet/walletStandard';
+import {
+  buildMainnetVaultDepositTx,
+  buildMainnetVaultWithdrawTx,
+  signAndSendWithWallet,
+} from './wallet/mainnetTx';
 import { createInitialBanks, type PermissionlessBank } from './sim/ecoVenues';
 import {
   USDC_SCALE,
@@ -124,7 +130,51 @@ export const App: React.FC = () => {
   // --- Vault Actions ---
   const handleVaultDeposit = useCallback(
     (vaultId: StrategyId, usdcAmount: number, slippageBps: number) => {
-      if (usdcAmount <= 0 || usdcAmount > userUsdcBalance) return;
+      if (usdcAmount <= 0) return;
+
+      // Live Solana Mainnet on-chain deposit when wallet is connected in Mainnet mode
+      if (
+        wallet.networkMode === 'mainnet' &&
+        wallet.connectedWallet &&
+        wallet.account &&
+        vaultId === 'delta-neutral-lp'
+      ) {
+        void (async () => {
+          try {
+            showToast('Awaiting Wallet Signature', `Sign Mainnet deposit (${formatFullUsd(usdcAmount)} USDC) in ${wallet.connectedWallet!.name}`);
+            const owner = new PublicKey(wallet.account!.address);
+            const conn = new Connection(wallet.rpcUrl, 'confirmed');
+            const quoteInAtoms = BigInt(Math.max(1, Math.round(usdcAmount * 1_000_000)));
+            const tx = await buildMainnetVaultDepositTx({
+              owner,
+              connection: conn,
+              quoteInAtoms,
+              minSharesOutAtoms: 1n,
+            });
+            const sig = await signAndSendWithWallet(
+              wallet.connectedWallet!,
+              wallet.account!,
+              tx,
+              conn,
+            );
+            pushActivity(
+              'DEPOSIT',
+              `Mainnet Deposit ${formatFullUsd(usdcAmount)} USDC into bVAULT-DNLP`,
+              `Confirmed on Solana Mainnet · tx ${sig.slice(0, 12)}...`,
+              48_400,
+            );
+            showToast('Mainnet Deposit Sent', `Tx: ${sig.slice(0, 14)}... (Solscan Mainnet)`);
+          } catch (err) {
+            showToast(
+              'Mainnet Deposit Cancelled',
+              err instanceof Error ? err.message : 'Transaction rejected or failed',
+            );
+          }
+        })();
+        return;
+      }
+
+      if (usdcAmount > userUsdcBalance) return;
       let mintedDisplay = 0;
       let ticker = '';
 
@@ -159,11 +209,55 @@ export const App: React.FC = () => {
       );
       showToast('Vault Deposit Confirmed', `Minted ${formatNumber(mintedDisplay, 2)} ${ticker}`);
     },
-    [userUsdcBalance, pushActivity, showToast],
+    [userUsdcBalance, pushActivity, showToast, wallet.networkMode, wallet.connectedWallet, wallet.account, wallet.rpcUrl],
   );
 
   const handleVaultWithdraw = useCallback(
     (vaultId: StrategyId, sharesAmount: number, slippageBps: number) => {
+      if (sharesAmount <= 0) return;
+
+      // Live Solana Mainnet on-chain withdraw when wallet is connected in Mainnet mode
+      if (
+        wallet.networkMode === 'mainnet' &&
+        wallet.connectedWallet &&
+        wallet.account &&
+        vaultId === 'delta-neutral-lp'
+      ) {
+        void (async () => {
+          try {
+            showToast('Awaiting Wallet Signature', `Sign Mainnet withdraw (${formatNumber(sharesAmount, 2)} bVAULT) in ${wallet.connectedWallet!.name}`);
+            const owner = new PublicKey(wallet.account!.address);
+            const conn = new Connection(wallet.rpcUrl, 'confirmed');
+            const sharesInAtoms = BigInt(Math.max(1, Math.round(sharesAmount * 1_000_000_000)));
+            const tx = await buildMainnetVaultWithdrawTx({
+              owner,
+              connection: conn,
+              sharesInAtoms,
+              minQuoteOutAtoms: 1n,
+            });
+            const sig = await signAndSendWithWallet(
+              wallet.connectedWallet!,
+              wallet.account!,
+              tx,
+              conn,
+            );
+            pushActivity(
+              'WITHDRAW',
+              `Mainnet Atomic Withdraw ${formatNumber(sharesAmount, 2)} bVAULT-DNLP`,
+              `Confirmed on Solana Mainnet · tx ${sig.slice(0, 12)}...`,
+              86_200,
+            );
+            showToast('Mainnet Withdraw Sent', `Tx: ${sig.slice(0, 14)}... (Solscan Mainnet)`);
+          } catch (err) {
+            showToast(
+              'Mainnet Withdraw Cancelled',
+              err instanceof Error ? err.message : 'Transaction rejected or failed',
+            );
+          }
+        })();
+        return;
+      }
+
       let quoteOutDisplay = 0;
       let ticker = '';
 
@@ -199,7 +293,7 @@ export const App: React.FC = () => {
       );
       showToast('Atomic Withdrawal Confirmed', `Received ${formatFullUsd(quoteOutDisplay)} USDC`);
     },
-    [pushActivity, showToast],
+    [pushActivity, showToast, wallet.networkMode, wallet.connectedWallet, wallet.account, wallet.rpcUrl],
   );
 
   const handleVaultCrank = useCallback(

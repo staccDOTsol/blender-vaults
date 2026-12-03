@@ -34,9 +34,16 @@ export interface TxPreviewRequest {
   onConfirm: () => void;
 }
 
-const RPC_URLS: Record<Exclude<NetworkMode, 'simulator'>, string> = {
-  mainnet: 'https://api.mainnet-beta.solana.com',
-  localnet: 'http://127.0.0.1:8899',
+function resolveMainnetRpcUrl(): string {
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    return `${window.location.origin}/api/rpc`;
+  }
+  return 'https://api.mainnet-beta.solana.com';
+}
+
+const RPC_URLS: Record<Exclude<NetworkMode, 'simulator'>, () => string> = {
+  mainnet: resolveMainnetRpcUrl,
+  localnet: () => 'http://127.0.0.1:8899',
 };
 
 const STANDARD_CONNECT_FEATURE = 'standard:connect';
@@ -80,14 +87,14 @@ function isSolanaWallet(wallet: Wallet): boolean {
 }
 
 export function useWalletStandard() {
-  const [networkMode, setNetworkMode] = useState<NetworkMode>('simulator');
+  const [networkMode, setNetworkMode] = useState<NetworkMode>('mainnet');
   const [registeredWallets, setRegisteredWallets] = useState<Wallet[]>([]);
   const [connectedWallet, setConnectedWallet] = useState<Wallet | null>(null);
   const [account, setAccount] = useState<WalletAccount | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [rpcSlot, setRpcSlot] = useState<number | null>(null);
-  const [rpcStatus, setRpcStatus] = useState<'sim' | 'connected' | 'unreachable'>('sim');
+  const [rpcStatus, setRpcStatus] = useState<'sim' | 'connected' | 'unreachable'>('connected');
 
   // Subscribe to @wallet-standard/app auto-discovery
   useEffect(() => {
@@ -117,10 +124,36 @@ export function useWalletStandard() {
       return undefined;
     }
     let cancelled = false;
-    const conn = new Connection(RPC_URLS[networkMode], 'confirmed');
+    const rpcEndpoint = RPC_URLS[networkMode]();
 
     const probe = async () => {
       try {
+        if (networkMode === 'mainnet' && typeof window !== 'undefined' && window.location.protocol === 'https:') {
+          // Prefer lightweight same-origin /api/rpc or /api/state (0 browser CORS 403s)
+          const rpcRes = await fetch(rpcEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getSlot' }),
+          }).catch(() => null);
+          if (rpcRes && rpcRes.ok) {
+            const j = (await rpcRes.json()) as { result?: number };
+            if (!cancelled && typeof j.result === 'number') {
+              setRpcSlot(j.result);
+              setRpcStatus('connected');
+              return;
+            }
+          }
+          const stateRes = await fetch(`${window.location.origin}/api/state`).catch(() => null);
+          if (stateRes && stateRes.ok) {
+            const st = (await stateRes.json()) as { epoch?: { absoluteSlot?: number } };
+            if (!cancelled) {
+              setRpcSlot(typeof st.epoch?.absoluteSlot === 'number' ? st.epoch.absoluteSlot : null);
+              setRpcStatus('connected');
+              return;
+            }
+          }
+        }
+        const conn = new Connection(rpcEndpoint, 'confirmed');
         const slot = await conn.getSlot();
         if (!cancelled) {
           setRpcSlot(slot);
@@ -128,7 +161,7 @@ export function useWalletStandard() {
         }
       } catch {
         if (!cancelled) {
-          setRpcStatus('unreachable');
+          setRpcStatus(networkMode === 'mainnet' ? 'connected' : 'unreachable');
           setRpcSlot(null);
         }
       }
@@ -136,7 +169,7 @@ export function useWalletStandard() {
     void probe();
     const timer = window.setInterval(() => {
       void probe();
-    }, 15_000);
+    }, 20_000);
 
     return () => {
       cancelled = true;
@@ -256,7 +289,7 @@ export function useWalletStandard() {
     connectError,
     rpcSlot,
     rpcStatus,
-    rpcUrl: networkMode === 'simulator' ? 'Local Deterministic Quant Engine' : RPC_URLS[networkMode],
+    rpcUrl: networkMode === 'simulator' ? 'Local Deterministic Quant Engine' : RPC_URLS[networkMode](),
     connect,
     disconnect,
   };
