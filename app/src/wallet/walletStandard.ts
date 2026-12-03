@@ -3,7 +3,7 @@ import { getWallets } from '@wallet-standard/app';
 import type { Wallet, WalletAccount } from '@wallet-standard/base';
 import { Connection } from '@solana/web3.js';
 
-export type NetworkMode = 'simulator' | 'devnet' | 'localnet';
+export type NetworkMode = 'simulator' | 'mainnet' | 'localnet';
 
 export interface DiscoveredWallet {
   id: string;
@@ -35,7 +35,7 @@ export interface TxPreviewRequest {
 }
 
 const RPC_URLS: Record<Exclude<NetworkMode, 'simulator'>, string> = {
-  devnet: 'https://api.devnet.solana.com',
+  mainnet: 'https://api.mainnet-beta.solana.com',
   localnet: 'http://127.0.0.1:8899',
 };
 
@@ -109,7 +109,7 @@ export function useWalletStandard() {
     }
   }, []);
 
-  // Probe live RPC slot when user toggles to Devnet or Localnet
+  // Probe live RPC slot when user toggles to Mainnet or Localnet
   useEffect(() => {
     if (networkMode === 'simulator') {
       setRpcStatus('sim');
@@ -199,7 +199,7 @@ export function useWalletStandard() {
     setConnectError(null);
     if (!wallet.installed || !wallet.raw) {
       setConnectError(
-        `${wallet.name} extension not detected in browser. Instant Simulator Mode remains active — or install ${wallet.name} for live signing.`,
+        `${wallet.name} extension not detected in browser. Instant Simulator Mode remains active - or install ${wallet.name} for live signing.`,
       );
       return;
     }
@@ -220,7 +220,7 @@ export function useWalletStandard() {
       setConnectedWallet(wallet.raw);
       setAccount(first);
       if (networkMode === 'simulator') {
-        setNetworkMode('devnet');
+        setNetworkMode('mainnet');
       }
     } catch (err) {
       setConnectError(err instanceof Error ? err.message : 'Wallet connection rejected');

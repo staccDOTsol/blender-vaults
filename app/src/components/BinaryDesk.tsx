@@ -217,7 +217,7 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
       instructionName: 'blender_binary::buy_outcome_amm (#5)',
       estimatedCUs: 54_800,
       tokenMints: [
-        { symbol: market.collateralSymbol, standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+        { symbol: market.collateralSymbol, standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdg },
         { symbol: sym, standard: 'Token-2022', address: targetMint },
       ],
       slippageBounds: `min_outcome_out >= ${formatNumber(swapQuote.totalOut * 0.99, 2)} ${sym}`,
@@ -244,7 +244,7 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
         instructionName: 'blender_binary::split_mint (#1)',
         estimatedCUs: 38_100,
         tokenMints: [
-          { symbol: market.collateralSymbol, standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+          { symbol: market.collateralSymbol, standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdg },
           { symbol: market.passSymbol, standard: 'Token-2022', address: market.passMint },
           { symbol: market.failSymbol, standard: 'Token-2022', address: market.failMint },
         ],
@@ -260,14 +260,14 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
       if (n > market.userPassBalance || n > market.userFailBalance) return;
       onRequestTxPreview({
         title: `Symmetric Complete-Set Merge · ${market.passSymbol} + ${market.failSymbol}`,
-        subtitle: 'Burns EXACT n PASS AND n FAIL — closes SPL asymmetric drain bug (Lean T20)',
+        subtitle: 'Burns EXACT n PASS AND n FAIL - closes SPL asymmetric drain bug (Lean T20)',
         programId: PROGRAM_IDS.blenderBinary,
         instructionName: 'blender_binary::merge_burn (#2)',
         estimatedCUs: 41_400,
         tokenMints: [
           { symbol: market.passSymbol, standard: 'Token-2022', address: market.passMint },
           { symbol: market.failSymbol, standard: 'Token-2022', address: market.failMint },
-          { symbol: market.collateralSymbol, standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+          { symbol: market.collateralSymbol, standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdg },
         ],
         slippageBounds: 'Exact symmetric burn enforced on-chain',
         items: [
@@ -300,13 +300,13 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
           </p>
         </div>
         <a
-          href={`https://solscan.io/account/${PROGRAM_IDS.predictPmAmm}?cluster=devnet`}
+          href={`https://solscan.io/account/${PROGRAM_IDS.predictPmAmm}`}
           target="_blank"
           rel="noreferrer"
           className="btn btn-violet btn-sm"
           style={{ textDecoration: 'none' }}
         >
-          <span>$PREDICT pm-AMM Devnet</span>
+          <span>$PREDICT pm-AMM Mainnet</span>
           <ExternalLink size={12} />
         </a>
       </div>
@@ -525,7 +525,7 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
                 <Sparkles size={15} />
                 <span>
                   {market.settled
-                    ? 'Market Settled — Switch to Redeem Tab'
+                    ? 'Market Settled - Switch to Redeem Tab'
                     : `1-Click Buy ${buyPass ? market.passSymbol : market.failSymbol} via pm-AMM`}
                 </span>
               </button>
@@ -874,14 +874,14 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
           <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 className="section-title" style={{ fontSize: 14.5 }}>
-                $PREDICT pm-AMM Devnet Routing (W1)
+                $PREDICT pm-AMM Mainnet Routing (W1)
               </h3>
               <span className="badge violet">CPI ix #10 Live</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
               <span className="text-secondary">$PREDICT Program</span>
               <a
-                href={`https://solscan.io/account/${PROGRAM_IDS.predictPmAmm}?cluster=devnet`}
+                href={`https://solscan.io/account/${PROGRAM_IDS.predictPmAmm}`}
                 target="_blank"
                 rel="noreferrer"
                 className="mono text-cyan"
@@ -891,15 +891,15 @@ export const BinaryDesk: React.FC<BinaryDeskProps> = ({
               </a>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-              <span className="text-secondary">Devnet USDG (Token-2022)</span>
+              <span className="text-secondary">Mainnet USDG (Token-2022)</span>
               <a
-                href={`https://solscan.io/token/${PROGRAM_IDS.predictUsdgDevnet}?cluster=devnet`}
+                href={`https://solscan.io/token/${PROGRAM_IDS.mainnetUsdg}`}
                 target="_blank"
                 rel="noreferrer"
                 className="mono text-cyan"
                 style={{ textDecoration: 'none' }}
               >
-                {shortAddr(PROGRAM_IDS.predictUsdgDevnet, 6)} ↗
+                {shortAddr(PROGRAM_IDS.mainnetUsdg, 6)} ↗
               </a>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>

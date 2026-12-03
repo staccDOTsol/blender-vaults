@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# BlenderVaults — SBF Program Build Script (Anchor v2 =2.0.0-rc.4)
+# BlenderVaults - SBF Program Build Script (Anchor v2 =2.0.0-rc.4)
 # ALWAYS pins --tools-version v1.57 (rustc 1.95.0-sbpf) to satisfy Anchor v2 MSRV.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,7 +15,7 @@ PROGRAMS=(
 )
 
 echo "================================================================"
-echo " BlenderVaults — Building Anchor v2 SBF Programs (--tools-version ${TOOLS_VERSION})"
+echo " BlenderVaults - Building Anchor v2 SBF Programs (--tools-version ${TOOLS_VERSION})"
 echo "================================================================"
 
 if ! command -v cargo-build-sbf >/dev/null 2>&1; then

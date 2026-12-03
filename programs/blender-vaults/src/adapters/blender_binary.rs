@@ -1,4 +1,4 @@
-//! Live borrow-safe Pinocchio CPI client for `blender_binary` (`B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK`),
+//! Live borrow-safe Pinocchio CPI client for `blender_binary` (`55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen`),
 //! matching `packages/sdk/src/instructions/binary.ts` and `docs/architecture.md` §5.2 byte-for-byte.
 
 use anchor_lang::prelude::*;

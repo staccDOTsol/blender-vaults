@@ -1,15 +1,17 @@
-// BlenderVaults Quantitative Engine — TypeScript Mirror of crates/blender-math
+// BlenderVaults Quantitative Engine - TypeScript Mirror of crates/blender-math
 // Attribution: ANON / BlenderVaults (Apache-2.0)
 
 export const PROGRAM_IDS = {
-  blenderVaults: 'AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86',
-  blenderBinary: 'B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK',
-  blenderVenue: 'B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw',
+  blenderVaults: '8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ',
+  blenderBinary: '55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen',
+  blenderVenue: '9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7',
   blenderKernel: '2sLAGcn8JnD3gvkQUbcAw3JrjGUgfhXuJkgR9BzALxvS',
   token2022: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
   splToken: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
   predictPmAmm: 'EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV',
-  predictUsdgDevnet: '4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7',
+  mainnetUsdg: '2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH',
+  mainnetUsdc: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  toroSol: 'Gmd2K22WVRjhMH7eFfAWNa2y782zKSgHcgd8Gd457Mzt',
   phoenixPerpsMainnet: 'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih',
   phoenixPerpsBeta: 'phDEVv4w6BcfkLrLNeXr8HhhgQxnxziVGXpGPcaadMf',
   phoenixEmber: 'EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy',
@@ -502,7 +504,7 @@ export function computePmAmmVsCpmmLvr(impliedProb: number, volatilityPct = 55): 
 // --- Fixed 4-Quadrant SPL Binary Option Netting Engine (Lean T23) ---
 
 export interface Net4QuadResult {
-  quadrant: 'Case 1 (Both Close)' | 'Case 2a (Net Expand)' | 'Case 2b (Net Shrink — SPL Bug Fixed!)' | 'Case 3 (Buyer Close / Seller Open)' | 'Case 4 (Buyer Open / Seller Close)';
+  quadrant: 'Case 1 (Both Close)' | 'Case 2a (Net Expand)' | 'Case 2b (Net Shrink - SPL Bug Fixed!)' | 'Case 3 (Buyer Close / Seller Open)' | 'Case 4 (Buyer Open / Seller Close)';
   buyerBurnShort: number;
   buyerMintLong: number;
   sellerBurnLong: number;
@@ -545,7 +547,7 @@ export function simulateBinaryOptionNet4Quad(
     const isCase2b = n < sum;
     const deltaCirc = n - sum;
     return {
-      quadrant: isCase2b ? 'Case 2b (Net Shrink — SPL Bug Fixed!)' : 'Case 2a (Net Expand)',
+      quadrant: isCase2b ? 'Case 2b (Net Shrink - SPL Bug Fixed!)' : 'Case 2a (Net Expand)',
       buyerBurnShort: nb,
       buyerMintLong: n - nb,
       sellerBurnLong: ns,
@@ -684,7 +686,7 @@ export interface BinaryMarketState {
   userPassBalance: number;
   userFailBalance: number;
   predictPoolAddress: string;
-  devnetSampleSig: string;
+  mainnetSampleSig: string;
 }
 
 export interface ActivityEntry {
@@ -694,7 +696,7 @@ export interface ActivityEntry {
   summary: string;
   detail: string;
   cuUsed: number;
-  mode: 'SIM' | 'DEVNET' | 'LOCALNET';
+  mode: 'SIM' | 'MAINNET' | 'LOCALNET';
 }
 
 export function createInitialVaults(): VaultState[] {
@@ -868,7 +870,7 @@ export function createInitialBinaryMarkets(): BinaryMarketState[] {
       userPassBalance: 2_500,
       userFailBalance: 4_200,
       predictPoolAddress: PROGRAM_IDS.predictPmAmm,
-      devnetSampleSig: '5vKpBlenderPredictPmAmmFundingRegimeDevnetProof7x',
+      mainnetSampleSig: '5vKpBlenderPredictPmAmmFundingRegimeMainnetProof7x',
     },
     {
       id: 'clmm-range',
@@ -900,7 +902,7 @@ export function createInitialBinaryMarkets(): BinaryMarketState[] {
       userPassBalance: 1_800,
       userFailBalance: 3_600,
       predictPoolAddress: PROGRAM_IDS.predictPmAmm,
-      devnetSampleSig: '3mQzBlenderPredictPmAmmClmmRangeDevnetProof9k',
+      mainnetSampleSig: '3mQzBlenderPredictPmAmmClmmRangeMainnetProof9k',
     },
   ];
 }

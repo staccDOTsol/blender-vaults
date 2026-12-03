@@ -1,4 +1,4 @@
-//! Live borrow-safe Pinocchio CPI client for `blender_venue` (`B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw`),
+//! Live borrow-safe Pinocchio CPI client for `blender_venue` (`9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7`),
 //! matching `packages/sdk/src/instructions/venue.ts` and `docs/architecture.md` §5.1 byte-for-byte.
 
 use anchor_lang::prelude::*;

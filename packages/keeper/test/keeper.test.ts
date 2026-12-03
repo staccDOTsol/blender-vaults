@@ -8,7 +8,7 @@ import {
   BLENDER_VENUE_PROGRAM_ID,
   FundingMode,
   JITO_TIP_ACCOUNTS,
-  PREDICT_DEVNET_USDG_MINT,
+  MAINNET_USDG_MINT,
   PREDICT_PM_AMM_PROGRAM_ID,
   PredicateKind,
   priceE6ToSqrtX64,
@@ -26,7 +26,7 @@ import {
 } from "@blender-vaults/sdk";
 import {
   buildBinarySettleTransaction,
-  buildDevnetSeedPlan,
+  buildMainnetSeedPlan,
   buildJitoTipInstruction,
   buildLeveragedPoolCrankTransaction,
   buildVaultCrankTransaction,
@@ -162,7 +162,7 @@ function mockVault(
 }
 
 describe("@blender-vaults/keeper RPC switcher & Jito bundles", () => {
-  test("resolveRpcConfig switches cleanly between OrbitFlare, Helius, Localnet, Devnet", () => {
+  test("resolveRpcConfig switches cleanly between OrbitFlare, Helius, Localnet, Mainnet", () => {
     const of = resolveRpcConfig({
       BLENDER_RPC_PROVIDER: "orbitflare",
       ORBITFLARE_API_KEY: "test-key",
@@ -173,16 +173,16 @@ describe("@blender-vaults/keeper RPC switcher & Jito bundles", () => {
     const helius = resolveRpcConfig({
       BLENDER_RPC_PROVIDER: "helius",
       HELIUS_API_KEY: "demo-key",
-      HELIUS_NETWORK: "devnet",
     });
     expect(helius.provider).toBe("helius");
-    expect(helius.httpUrl).toContain("devnet.helius-rpc.com");
+    expect(helius.httpUrl).toContain("mainnet.helius-rpc.com");
 
     const local = resolveRpcConfig({ BLENDER_RPC_PROVIDER: "localnet" });
     expect(local.httpUrl).toBe("http://127.0.0.1:8899");
 
-    const devnet = resolveRpcConfig({});
-    expect(devnet.provider).toBe("devnet");
+    const mainnet = resolveRpcConfig({});
+    expect(mainnet.provider).toBe("mainnet");
+    expect(mainnet.httpUrl).toContain("mainnet-beta.solana.com");
   });
 
   test("loadKeeperKeypair uses ephemeral key in dry-run and throws in live without env", () => {
@@ -406,7 +406,7 @@ describe("@blender-vaults/keeper Rebalance, Bidirectional Flip & Settlement Eval
       creator: randPk(),
       decider: randPk(),
       oracleAccount: randPk(),
-      collateralMint: PREDICT_DEVNET_USDG_MINT,
+      collateralMint: MAINNET_USDG_MINT,
       collateralEscrow: randPk(),
       passMint: randPk(),
       failMint: randPk(),
@@ -456,7 +456,7 @@ describe("@blender-vaults/keeper Rebalance, Bidirectional Flip & Settlement Eval
     expect(settleTx.instructions[0]!.data[0]).toBe(7); // settleFromOracle
   });
 
-  test("CLI arg parser & permissionless any-mint devnet seeder plan", () => {
+  test("CLI arg parser & permissionless any-mint mainnet seeder plan", () => {
     const customBase = randPk();
     const customQuote = randPk();
     const cli = parseKeeperCliArgs([
@@ -475,7 +475,7 @@ describe("@blender-vaults/keeper Rebalance, Bidirectional Flip & Settlement Eval
     expect(cli.useJito).toBe(true);
     expect(cli.filterBaseMint!.equals(customBase)).toBe(true);
 
-    const plan = buildDevnetSeedPlan(randPk(), {
+    const plan = buildMainnetSeedPlan(randPk(), {
       baseMint: customBase,
       quoteMint: customQuote,
     });

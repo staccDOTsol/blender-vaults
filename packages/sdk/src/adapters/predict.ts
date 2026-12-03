@@ -5,7 +5,7 @@ import {
   type AccountMeta,
 } from "@solana/web3.js";
 import {
-  PREDICT_DEVNET_USDG_MINT,
+  MAINNET_USDG_MINT,
   PREDICT_PM_AMM_PROGRAM_ID,
   SYSTEM_PROGRAM_ID,
   TOKEN_2022_PROGRAM_ID,
@@ -19,7 +19,7 @@ import {
 
 // ============================================================================
 // $PREDICT pm-AMM Adapter (EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV)
-// Devnet USDG (Token-2022): 4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7
+// Mainnet USDG (Token-2022): 2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH
 // Exact Anchor discriminators: sha256("global:<ix>")[..8]
 // Permissionless: accepts any SPL / Token-2022 collateralMint!
 // ============================================================================
@@ -164,7 +164,7 @@ export function buildPredictCreateMarketIx(args: {
   programId?: PublicKey;
 }): TransactionInstruction {
   const programId = args.programId ?? PREDICT_PM_AMM_PROGRAM_ID;
-  const collateralMint = args.collateralMint ?? PREDICT_DEVNET_USDG_MINT;
+  const collateralMint = args.collateralMint ?? MAINNET_USDG_MINT;
   const tokenProgram = args.tokenProgram ?? TOKEN_2022_PROGRAM_ID;
 
   const data = new ByteWriter()
@@ -249,7 +249,7 @@ export function buildPredictBuyOutcomeTokensIx(args: {
   programId?: PublicKey;
 }): TransactionInstruction {
   const programId = args.programId ?? PREDICT_PM_AMM_PROGRAM_ID;
-  const collateralMint = args.collateralMint ?? PREDICT_DEVNET_USDG_MINT;
+  const collateralMint = args.collateralMint ?? MAINNET_USDG_MINT;
   const tokenProgram = args.tokenProgram ?? TOKEN_2022_PROGRAM_ID;
 
   const data = new ByteWriter()
@@ -296,7 +296,7 @@ export function buildPredictSellOutcomeTokensIx(args: {
   programId?: PublicKey;
 }): TransactionInstruction {
   const programId = args.programId ?? PREDICT_PM_AMM_PROGRAM_ID;
-  const collateralMint = args.collateralMint ?? PREDICT_DEVNET_USDG_MINT;
+  const collateralMint = args.collateralMint ?? MAINNET_USDG_MINT;
   const tokenProgram = args.tokenProgram ?? TOKEN_2022_PROGRAM_ID;
 
   const data = new ByteWriter()
@@ -493,7 +493,7 @@ export function buildPredictRedeemIx(args: {
   programId?: PublicKey;
 }): TransactionInstruction {
   const programId = args.programId ?? PREDICT_PM_AMM_PROGRAM_ID;
-  const collateralMint = args.collateralMint ?? PREDICT_DEVNET_USDG_MINT;
+  const collateralMint = args.collateralMint ?? MAINNET_USDG_MINT;
   const tokenProgram = args.tokenProgram ?? TOKEN_2022_PROGRAM_ID;
 
   const data = new ByteWriter()
@@ -518,7 +518,7 @@ export function buildPredictRedeemIx(args: {
 export async function fetchPredictDeploymentStatus(
   connection: Connection,
   programId: PublicKey = PREDICT_PM_AMM_PROGRAM_ID,
-  usdgMint: PublicKey = PREDICT_DEVNET_USDG_MINT,
+  usdgMint: PublicKey = MAINNET_USDG_MINT,
 ): Promise<{
   programId: string;
   programExecutable: boolean;

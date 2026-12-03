@@ -22,10 +22,10 @@ import {
   deriveShortPoolAddresses,
   deriveVaultAddresses,
   deriveVenueMarketAddresses,
-  DEVNET_USDC_MINT,
+  MAINNET_USDC_MINT,
   findLpPositionPda,
   findPerpPositionPda,
-  PREDICT_DEVNET_USDG_MINT,
+  MAINNET_USDG_MINT,
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   WRAPPED_SOL_MINT,
@@ -38,12 +38,12 @@ import {
 // ============================================================================
 
 export const BLENDER_ACTION_VERSION = "2.2";
-export const BLENDER_BLOCKCHAIN_ID = BLOCKCHAIN_IDS.devnet;
+export const BLENDER_BLOCKCHAIN_ID = BLOCKCHAIN_IDS.mainnet;
 
 export const BLENDER_ACTION_HEADERS: Record<string, string> = {
   ...ACTIONS_CORS_HEADERS,
   ...createActionHeaders({
-    chainId: "devnet",
+    chainId: "mainnet",
     actionVersion: BLENDER_ACTION_VERSION,
   }),
   "Content-Type": "application/json",
@@ -63,7 +63,7 @@ export function resolveActionsConfig(
   const port = env.ACTIONS_PORT ?? env.PORT ?? "3001";
   const baseUrl = env.ACTIONS_BASE_URL ?? `http://127.0.0.1:${port}`;
   return {
-    rpcUrl: env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com",
+    rpcUrl: env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
     baseUrl,
     iconUrl:
       env.ACTIONS_ICON_URL ??
@@ -176,7 +176,7 @@ export function handleGetDepositAction(
 ): ActionGetResponse {
   const strategy = (url.searchParams.get("strategy") ?? "delta-neutral-lp").toLowerCase();
   const baseMint = url.searchParams.get("baseMint") ?? WRAPPED_SOL_MINT.toBase58();
-  const quoteMint = url.searchParams.get("quoteMint") ?? DEVNET_USDC_MINT.toBase58();
+  const quoteMint = url.searchParams.get("quoteMint") ?? MAINNET_USDC_MINT.toBase58();
   const vaultId = url.searchParams.get("vaultId") ?? "1";
   const pairQuery = `strategy=${encodeURIComponent(strategy)}&vaultId=${encodeURIComponent(vaultId)}&baseMint=${encodeURIComponent(baseMint)}&quoteMint=${encodeURIComponent(quoteMint)}`;
 
@@ -190,7 +190,7 @@ export function handleGetDepositAction(
   return {
     type: "action",
     icon: config.iconUrl,
-    title: `BlenderVaults — Deposit into ${strategyTitle}`,
+    title: `BlenderVaults - Deposit into ${strategyTitle}`,
     description:
       "1-click ERC-4626 virtual-share protected Token-2022 bVAULT deposit. Zero-operator-key immutable ceilings; permissionless for any SPL or Token-2022 base/quote pair.",
     label: "Deposit into BlenderVault",
@@ -256,7 +256,7 @@ export async function handlePostDepositAction(
   );
   const quoteMint = parsePubkeyParam(
     url.searchParams.get("quoteMint"),
-    DEVNET_USDC_MINT,
+    MAINNET_USDC_MINT,
     "quoteMint",
   );
   const quoteDecimals = Number(url.searchParams.get("quoteDecimals") ?? "6");
@@ -330,7 +330,7 @@ export async function handlePostDepositAction(
     fields: {
       type: "transaction",
       transaction: tx,
-      message: `Deposit ${uiAmount} quote units into BlenderVault #${vaultId.toString()} (${vault.vault.toBase58().slice(0, 8)}...) — mints Token-2022 bVAULT shares`,
+      message: `Deposit ${uiAmount} quote units into BlenderVault #${vaultId.toString()} (${vault.vault.toBase58().slice(0, 8)}...) - mints Token-2022 bVAULT shares`,
     },
   });
 }
@@ -344,7 +344,7 @@ export function handleGetShortAction(
   config: ActionsRuntimeConfig,
 ): ActionGetResponse {
   const baseMint = url.searchParams.get("baseMint") ?? WRAPPED_SOL_MINT.toBase58();
-  const quoteMint = url.searchParams.get("quoteMint") ?? DEVNET_USDC_MINT.toBase58();
+  const quoteMint = url.searchParams.get("quoteMint") ?? MAINNET_USDC_MINT.toBase58();
   const poolId = url.searchParams.get("poolId") ?? "1";
   const leverage = url.searchParams.get("leverage") ?? "3x";
   const q = `poolId=${encodeURIComponent(poolId)}&baseMint=${encodeURIComponent(baseMint)}&quoteMint=${encodeURIComponent(quoteMint)}`;
@@ -352,7 +352,7 @@ export function handleGetShortAction(
   return {
     type: "action",
     icon: config.iconUrl,
-    title: `BlenderVaults — Mint Token-2022 bSHORT-${leverage} Leveraged Short`,
+    title: `BlenderVaults - Mint Token-2022 bSHORT-${leverage} Leveraged Short`,
     description:
       "Mint composable Token-2022 bSHORT-Lx leveraged short receipt tokens with permissionless auto-rebalancing & zero freeze authority. Works for any SPL/Token-2022 base/quote mint.",
     label: `Mint bSHORT-${leverage}`,
@@ -397,7 +397,7 @@ export async function handlePostShortAction(
   );
   const quoteMint = parsePubkeyParam(
     url.searchParams.get("quoteMint"),
-    DEVNET_USDC_MINT,
+    MAINNET_USDC_MINT,
     "quoteMint",
   );
   const quoteDecimals = Number(url.searchParams.get("quoteDecimals") ?? "6");
@@ -475,7 +475,7 @@ export function handleGetLongAction(
   config: ActionsRuntimeConfig,
 ): ActionGetResponse {
   const baseMint = url.searchParams.get("baseMint") ?? WRAPPED_SOL_MINT.toBase58();
-  const quoteMint = url.searchParams.get("quoteMint") ?? DEVNET_USDC_MINT.toBase58();
+  const quoteMint = url.searchParams.get("quoteMint") ?? MAINNET_USDC_MINT.toBase58();
   const poolId = url.searchParams.get("poolId") ?? "2";
   const leverage = url.searchParams.get("leverage") ?? "3x";
   const q = `poolId=${encodeURIComponent(poolId)}&baseMint=${encodeURIComponent(baseMint)}&quoteMint=${encodeURIComponent(quoteMint)}`;
@@ -483,7 +483,7 @@ export function handleGetLongAction(
   return {
     type: "action",
     icon: config.iconUrl,
-    title: `BlenderVaults — Mint Token-2022 bLONG-${leverage} Leveraged Long`,
+    title: `BlenderVaults - Mint Token-2022 bLONG-${leverage} Leveraged Long`,
     description:
       "Mint composable Token-2022 bLONG-Lx leveraged long receipt tokens for Reverse Cash-and-Carry negative-funding harvest or leveraged bull exposure. 100% permissionless for any SPL/Token-2022 pair.",
     label: `Mint bLONG-${leverage}`,
@@ -528,7 +528,7 @@ export async function handlePostLongAction(
   );
   const quoteMint = parsePubkeyParam(
     url.searchParams.get("quoteMint"),
-    DEVNET_USDC_MINT,
+    MAINNET_USDC_MINT,
     "quoteMint",
   );
   const quoteDecimals = Number(url.searchParams.get("quoteDecimals") ?? "6");
@@ -608,13 +608,13 @@ export function handleGetHedgeAction(
   const venue = (url.searchParams.get("venue") ?? "blender-binary").toLowerCase();
   const marketId = url.searchParams.get("marketId") ?? "101";
   const collateralMint =
-    url.searchParams.get("collateralMint") ?? PREDICT_DEVNET_USDG_MINT.toBase58();
+    url.searchParams.get("collateralMint") ?? MAINNET_USDG_MINT.toBase58();
   const baseQ = `venue=${encodeURIComponent(venue)}&marketId=${encodeURIComponent(marketId)}&collateralMint=${encodeURIComponent(collateralMint)}`;
 
   return {
     type: "action",
     icon: config.iconUrl,
-    title: "BlenderVaults — Buy Binary Tail Hedge (Gaussian pm-AMM)",
+    title: "BlenderVaults - Buy Binary Tail Hedge (Gaussian pm-AMM)",
     description:
       "Acquire FUNDING_NEG (funding-flip shield) or OUT_OF_RANGE (CLMM breakout IL shield) via blender_binary or $PREDICT pm-AMM (Paradigm Gaussian invariant). Permissionless for any collateral mint.",
     label: "Buy Binary Hedge",
@@ -667,7 +667,7 @@ export async function handlePostHedgeAction(
   const marketId = parseBigIntId(url.searchParams.get("marketId"), 101n, "marketId");
   const collateralMint = parsePubkeyParam(
     url.searchParams.get("collateralMint"),
-    PREDICT_DEVNET_USDG_MINT,
+    MAINNET_USDG_MINT,
     "collateralMint",
   );
   const collateralDecimals = Number(

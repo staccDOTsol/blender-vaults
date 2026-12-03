@@ -1,7 +1,7 @@
 {
   "name": "@blender-vaults/keeper",
   "version": "0.1.0",
-  "description": "Permissionless autonomous rebalance crank daemon, Jito bundle submitter, and devnet seeder for BlenderVaults",
+  "description": "Permissionless autonomous rebalance crank daemon, Jito bundle submitter, and mainnet seeder for BlenderVaults",
   "author": "ANON <anon@blendervaults.xyz>",
   "license": "Apache-2.0",
   "type": "module",
@@ -12,7 +12,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "bun run src/index.ts",
     "dry-run": "bun run src/index.ts --dry-run",
-    "seed:devnet": "bun run src/devnet-seeder.ts",
+    "seed:mainnet": "bun run src/mainnet-seeder.ts",
     "test": "bun test"
   },
   "dependencies": {

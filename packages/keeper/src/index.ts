@@ -289,7 +289,7 @@ export async function runKeeperTick(args: {
 export * from "./rpc.js";
 export * from "./jito.js";
 export * from "./rebalancer.js";
-export * from "./devnet-seeder.js";
+export * from "./mainnet-seeder.js";
 
 // CLI entrypoint (runs only when executed directly)
 const isDirectMain =

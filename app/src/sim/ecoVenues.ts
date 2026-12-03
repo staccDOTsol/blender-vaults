@@ -204,7 +204,7 @@ export const ECO_VENUES: EcoVenue[] = [
     category: 'banks-prime',
     categoryLabel: 'Banks & Prime',
     statusTag: 'LIVE TIER-1',
-    programId: 'B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw',
+    programId: '9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7',
     maxLeverage: 'Up to 85% LTV',
     maxLtvPct: 85,
     fundingOrBorrowApr: 'Dynamic Util Curve',
@@ -213,7 +213,7 @@ export const ECO_VENUES: EcoVenue[] = [
     permissionless: true,
     token2022: true,
     dnRole: '100% Permissionless Any-Mint Bank (ix #13..16) for Reverse C&C',
-    note: 'Zero whitelist; any SPL or Token-2022 mint initializes PDA [b"venue_bank", mint] for live LiteSVM/Devnet CPI.',
+    note: 'Zero whitelist; any SPL or Token-2022 mint initializes PDA [b"venue_bank", mint] for live LiteSVM/Mainnet CPI.',
   },
   {
     id: 'kamino-v2',

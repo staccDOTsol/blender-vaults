@@ -1,5 +1,5 @@
-//! `blender_vaults` — Modernized Anchor v2 (`=2.0.0-rc.4` + Pinocchio `#![no_std]` zero-copy Pod)
-//! tokenized delta-neutral vault & leveraged perpetual receipt protocol (`AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86`).
+//! `blender_vaults` - Modernized Anchor v2 (`=2.0.0-rc.4` + Pinocchio `#![no_std]` zero-copy Pod)
+//! tokenized delta-neutral vault & leveraged perpetual receipt protocol (`8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ`).
 //!
 //! 100% permissionless for any SPL Token or Token-2022 `(quote_mint, base_mint)` pair:
 //! - `#[discrim = 0..3]`:   Composable Token-2022 `bSHORT-Lx` Leveraged Short Pool

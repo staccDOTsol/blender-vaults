@@ -348,7 +348,7 @@ export const QuantLab: React.FC<QuantLabProps> = ({ externalPreset }) => {
             Interactive Delta-Neutral Quant Lab (All 4 Mechanical Strategies)
           </h1>
           <p className="section-desc">
-            Real-time mirror of <span className="mono">crates/blender-math</span> — switch between CLMM DN LP, Positive C&amp;C, Reverse C&amp;C (-Funding), and Hybrid Borrow-LP (<span className="mono">f_LP &gt; 100%</span>)
+            Real-time mirror of <span className="mono">crates/blender-math</span> - switch between CLMM DN LP, Positive C&amp;C, Reverse C&amp;C (-Funding), and Hybrid Borrow-LP (<span className="mono">f_LP &gt; 100%</span>)
           </p>
         </div>
         <div className="seg-control">

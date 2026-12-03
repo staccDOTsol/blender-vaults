@@ -10,7 +10,7 @@ use crate::errors::{map_math_err, VaultError};
 /// Phoenix Perpetuals Mainnet program ID (`docs/architecture.md` §2).
 pub const PHOENIX_PERPS_MAINNET_ID: Address =
     anchor_lang::address!("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih");
-/// Phoenix Perpetuals Devnet / Beta program ID.
+/// Phoenix Perpetuals Beta program ID.
 pub const PHOENIX_PERPS_BETA_ID: Address =
     anchor_lang::address!("phDEVv4w6BcfkLrLNeXr8HhhgQxnxziVGXpGPcaadMf");
 /// Phoenix Global Config.

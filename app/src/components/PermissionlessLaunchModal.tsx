@@ -241,7 +241,7 @@ export const PermissionlessLaunchModal: React.FC<PermissionlessLaunchModalProps>
       userPassBalance: 500,
       userFailBalance: 500,
       predictPoolAddress: PROGRAM_IDS.predictPmAmm,
-      devnetSampleSig: `PermLaunch${cleanBase}${tsSuffix}PredictPmAmm`,
+      mainnetSampleSig: `PermLaunch${cleanBase}${tsSuffix}PredictPmAmm`,
     });
     onClose();
   };

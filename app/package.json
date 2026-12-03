@@ -2,7 +2,7 @@
   "name": "blender-vaults-app",
   "version": "0.1.0",
   "private": true,
-  "description": "BlenderVaults — Delta-Neutral Tokenized Vaults, Leveraged Shorts, Binary Hedges & Lean-SVM Proof Terminal",
+  "description": "BlenderVaults - Delta-Neutral Tokenized Vaults, Leveraged Shorts, Binary Hedges & Lean-SVM Proof Terminal",
   "author": "ANON",
   "license": "Apache-2.0",
   "type": "module",

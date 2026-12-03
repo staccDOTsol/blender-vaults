@@ -1,27 +1,27 @@
-# BlenderVaults — Master Quantitative & Systems Architecture Blueprint
+# BlenderVaults - Master Quantitative & Systems Architecture Blueprint
 
-> **Contributor Attribution:** Strictly **ANON** (`ANON <anon@blendervaults.xyz>` — zero PII, personal names, emails, or local machine paths anywhere in code, docs, IDL, UI, or git commits)  
-> **Target Event:** Solana *Perps and Prediction Markets* Hackathon (Dec 1–8, 2026) — **Single Flagship Unified Monorepo** dual-qualifying for the **$50K Main Track** (Judges: **Phoenix**, **World**, **Solflare**) + **$1K (+ up to $25K Backable) `$PREDICT` `pm-AMM` Spark Bounty**  
+> **Contributor Attribution:** Strictly **ANON** (`ANON <anon@blendervaults.xyz>` - zero PII, personal names, emails, or local machine paths anywhere in code, docs, IDL, UI, or git commits)  
+> **Target Event:** Solana *Perps and Prediction Markets* Hackathon (Dec 1–8, 2026) - **Single Flagship Unified Monorepo** dual-qualifying for the **$50K Main Track** (Judges: **Phoenix**, **World**, **Solflare**) + **$1K (+ up to $25K Backable) `$PREDICT` `pm-AMM` Spark Bounty**  
 > **Core Stack:** Anchor v2 (`anchor-lang = "=2.0.0-rc.4"`, `anchor-spl = "=2.0.0-rc.4"`, `pinocchio = "0.11"`, `anchor-cli 1.0.2`), Solana Agave `3.1.10` (`cargo build-sbf --tools-version v1.57`), Token-2022, LiteSVM `0.18.0`, Lean `4.36.0` + `aeyakovenko/lean-svm` (`--certify` sBPF v3), Vite `6.1` + React `18.3` + Wallet Standard (Solflare-first) + `@solana/actions` Blinks.
 
 ---
 
 ## 1. Executive Synthesis & Longtail Wins Alignment
 
-**BlenderVaults** coalesces and modernizes four foundational Solana DeFi primitives — `dboures/mango-blender`, `dboures/mango-blender-ui`, SPL `binary-oracle-pair`, and SPL `binary-option` — into one composable, machine-checked Anchor v2 + Token-2022 + Lean-SVM protocol that mechanically unifies **Perpetuals** and **Prediction Markets**:
+**BlenderVaults** coalesces and modernizes four foundational Solana DeFi primitives - `dboures/mango-blender`, `dboures/mango-blender-ui`, SPL `binary-oracle-pair`, and SPL `binary-option` - into one composable, machine-checked Anchor v2 + Token-2022 + Lean-SVM protocol that mechanically unifies **Perpetuals** and **Prediction Markets**:
 
-1. **Strategy 1 — On-Chain Cash-and-Carry Funding Arbitrage (`StrategyKind::CashAndCarry`)**: Holds spot base collateral paired with an opposing $L\times$ leveraged short perp position ($f_{\text{spot}} = \frac{L}{L+1}$, $f_{\text{perp}} = \frac{1}{L+1}$) to harvest positive perp funding & basis carry with net delta $\Delta = 0$. Managed near-realtime via permissionless `crank_rebalance` with adaptive negative-funding de-risking OR **Funding-Regime Binary Hedge (`FUNDING_NEG`)** protection.
-2. **Strategy 2 — Delta-Neutral Tokenized Leveraged Short × AMM LP (`StrategyKind::DeltaNeutralLp`)**: Issues a standalone, composable Token-2022 **Tokenized Leveraged Short** receipt mint (`bSHORT-Lx`, continuously rebalanced at target leverage $L$) and pairs it atomically against a simultaneous **CPMM ($w_b = 0.5$) or CLMM ($w_b(P) \in [0, 1]$)** AMM LP using the exact master split:
+1. **Strategy 1 - On-Chain Cash-and-Carry Funding Arbitrage (`StrategyKind::CashAndCarry`)**: Holds spot base collateral paired with an opposing $L\times$ leveraged short perp position ($f_{\text{spot}} = \frac{L}{L+1}$, $f_{\text{perp}} = \frac{1}{L+1}$) to harvest positive perp funding & basis carry with net delta $\Delta = 0$. Managed near-realtime via permissionless `crank_rebalance` with adaptive negative-funding de-risking OR **Funding-Regime Binary Hedge (`FUNDING_NEG`)** protection.
+2. **Strategy 2 - Delta-Neutral Tokenized Leveraged Short × AMM LP (`StrategyKind::DeltaNeutralLp`)**: Issues a standalone, composable Token-2022 **Tokenized Leveraged Short** receipt mint (`bSHORT-Lx`, continuously rebalanced at target leverage $L$) and pairs it atomically against a simultaneous **CPMM ($w_b = 0.5$) or CLMM ($w_b(P) \in [0, 1]$)** AMM LP using the exact master split:
    $$f_{\text{LP}} = \frac{L}{L + w_b(P)}, \qquad f_{\text{perp}} = \frac{w_b(P)}{L + w_b(P)}$$
    yielding net directional delta $\Delta_{\text{net}} = 0$ while capturing $+EV$ from AMM LP fees and perp funding, shielded against CLMM breakout gamma/IL via **`OUT_OF_RANGE` Binary Option Hedges**.
-3. **Primitive 3 — Unified Token-2022 Binary Oracle Pair, Binary Option & `pm-AMM` Hedge Engine (`blender_binary`)**: Coalesces SPL `binary-oracle-pair` and SPL `binary-option` into one bug-free Anchor v2 / Token-2022 program (explicitly closing every source-verified upstream exploit documented in `docs/prior-art.md`), upgrades settlement to **permissionless on-chain oracles** (`FundingRegime`, `PriceRangeBound`, `PriceAbove`), embeds a solvent **Paradigm Gaussian `pm-AMM` / CPMM** split+swap engine, and routes natively to **`$PREDICT` `pm-AMM`** (`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`).
+3. **Primitive 3 - Unified Token-2022 Binary Oracle Pair, Binary Option & `pm-AMM` Hedge Engine (`blender_binary`)**: Coalesces SPL `binary-oracle-pair` and SPL `binary-option` into one bug-free Anchor v2 / Token-2022 program (explicitly closing every source-verified upstream exploit documented in `docs/prior-art.md`), upgrades settlement to **permissionless on-chain oracles** (`FundingRegime`, `PriceRangeBound`, `PriceAbove`), embeds a solvent **Paradigm Gaussian `pm-AMM` / CPMM** split+swap engine, and routes natively to **`$PREDICT` `pm-AMM`** (`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`).
 4. **Machine-Checked Formal Verification (`formal/`)**: **34 Lean `4.36.0` theorems** (**0 `sorry`**, strictly `[propext, Classical.choice, Quot.sound]`, zero Mathlib) verified via `Lean.collectAxioms`, bit-exact differential JSON vectors checked against `crates/blender-math`, plus a real certified **`aeyakovenko/lean-svm` sBPF v3 ELF64 binary** (`formal/artifacts/blender_kernel.cert.so`) executed live in LiteSVM `0.18` and surfaced in the in-app **Proof Explorer**.
 
 ### Architecture Mapping of All 15 Longtail YUGE Ws (`W1–W15`)
 
 | ID | Longtail Win | Architectural Home | Owner(s) |
 |---|---|---|---|
-| **W1** | Native `$PREDICT` `pm-AMM` Gaussian-LVR routing for `FUNDING_POS`/`FUNDING_NEG` & `IN_RANGE`/`OUT_OF_RANGE` hedges | `blender-math/src/pm_amm.rs`, `blender-binary` (`ix 5/6/10`), `sdk/src/adapters/predict.ts`, `scripts/devnet-demo.sh` | `program-binary-venue`, `sdk-keeper`, `ui-builder` |
+| **W1** | Native `$PREDICT` `pm-AMM` Gaussian-LVR routing for `FUNDING_POS`/`FUNDING_NEG` & `IN_RANGE`/`OUT_OF_RANGE` hedges | `blender-math/src/pm_amm.rs`, `blender-binary` (`ix 5/6/10`), `sdk/src/adapters/predict.ts`, `scripts/mainnet-demo.sh` | `program-binary-venue`, `sdk-keeper`, `ui-builder` |
 | **W2** | 34-Theorem Lean 4 + `lean-svm` Certified sBPF v3 Proof Suite (0 `sorry`) + In-App Proof Explorer | `formal/BlenderFormal/*.lean`, `formal/AuditMain.lean`, `app/src/components/ProofExplorer.tsx` | `lean-verifier`, `ui-builder`, `verifier` |
 | **W3** | Phoenix Perpetuals (`phoenix-rise`) Zero-Copy CPI Adapter + Flight Builder Codes + Hawkeye Margin Preview | `blender-vaults/src/adapters/phoenix.rs`, `sdk/src/adapters/phoenix.ts`, `app/src/components/QuantLab.tsx` | `program-vaults`, `sdk-keeper`, `ui-builder` |
 | **W4** | Solflare-First Wallet Standard + Native Solana Actions / Blinks (`@solana/actions`) | `packages/actions/**` (`/api/actions/deposit`, `/short`, `/hedge`), `app/src/wallet/walletStandard.ts`, `app/src/components/BlinksHub.tsx` | `sdk-keeper`, `ui-builder` |
@@ -33,9 +33,9 @@
 | **W10** | Funding-Rate Prediction Tranche Markets (`FUNDING_POS` / `FUNDING_NEG` settled via cumulative funding oracle) | `blender-binary` (`OraclePredicate::FundingRegime`) + `blender-vaults` (`ix 8/9`) | `program-binary-venue`, `program-vaults`, `ui-builder` |
 | **W11** | CLMM Gamma / Impermanent-Loss Range Binary Shield (`IN_RANGE` / `OUT_OF_RANGE`) | `blender-binary` (`OraclePredicate::PriceRangeBound`) + `blender-vaults` (`ix 8/9`) | `program-binary-venue`, `program-vaults`, `ui-builder` |
 | **W12** | Anchor v2 (`=2.0.0-rc.4` + Pinocchio `#![no_std]` zero-copy Pod) + LiteSVM `0.18` CU & `.so` Benchmarks | `programs/**`, `tests/**`, `scripts/verify-all.sh` | `program-vaults`, `program-binary-venue`, `verifier` |
-| **W13** | Zero-Wallet Instant Interactive Quant Simulator + 1-Click Switch to Live Devnet/Localnet RPC | `app/src/sim/quantEngine.ts`, `app/src/App.tsx` | `ui-builder` |
+| **W13** | Zero-Wallet Instant Interactive Quant Simulator + 1-Click Switch to Live Mainnet/Localnet RPC | `app/src/sim/quantEngine.ts`, `app/src/App.tsx` | `ui-builder` |
 | **W14** | Strict ANON OpSec + Automated PII Lint Gate + Reproducible Checksums | `scripts/check-anon-pii.sh`, `Cargo.toml`, `package.json` | `verifier`, all workers |
-| **W15** | OrbitFlare / Helius Staked RPC Support + Reproducible Devnet `$PREDICT` `pm-AMM` Traction Seeder | `packages/keeper/src/rpc.ts`, `scripts/devnet-demo.sh` | `sdk-keeper`, `verifier` |
+| **W15** | OrbitFlare / Helius Staked RPC Support + Reproducible Mainnet `$PREDICT` `pm-AMM` Traction Seeder | `packages/keeper/src/rpc.ts`, `scripts/mainnet-demo.sh` | `sdk-keeper`, `verifier` |
 
 ---
 
@@ -44,7 +44,7 @@
 ```text
 blender-vaults/
 ├── Cargo.toml                           # Workspace root (exact Anchor v2 =2.0.0-rc.4 & LiteSVM 0.18 pins)
-├── Anchor.toml                          # anchor_version = "1.0.2", canonical localnet/devnet program IDs
+├── Anchor.toml                          # anchor_version = "1.0.2", canonical localnet/mainnet program IDs
 ├── .gitignore                           # target/, node_modules/, dist/, formal/.lake/, formal/build/, .env
 ├── README.md                            # ANON hackathon overview, benchmarks, Lean 4 receipt, demo runbook
 ├── docs/
@@ -151,16 +151,16 @@ blender-vaults/
 │   │       │   ├── binary.ts
 │   │       │   └── vaults.ts
 │   │       └── adapters/
-│   │           ├── predict.ts           # Real $PREDICT pm-AMM (EvWE8L...) devnet/localnet client
+│   │           ├── predict.ts           # Real $PREDICT pm-AMM (EvWE8L...) mainnet/localnet client
 │   │           └── phoenix.ts           # Phoenix Perps (Etrn.../phDEV...) PerpAssetMap + Flight + Hawkeye
 │   ├── keeper/                          # Permissionless rebalance crank + Jito Bundle + OrbitFlare/Helius RPC
 │   │   ├── package.json
 │   │   └── src/
 │   │       ├── index.ts
-│   │       ├── rpc.ts                   # OrbitFlare / Helius / Devnet / Localnet RPC switcher
+│   │       ├── rpc.ts                   # OrbitFlare / Helius / Mainnet / Localnet RPC switcher
 │   │       ├── jito.ts                  # Atomic Jito tip instruction & bundle submitter
 │   │       ├── crank.ts                 # Monitors delta/leverage/range/funding & submits crank_rebalance
-│   │       └── seeder.ts                # Devnet traction & telemetry seeder (including $PREDICT pm-AMM swaps)
+│   │       └── seeder.ts                # Mainnet traction & telemetry seeder (including $PREDICT pm-AMM swaps)
 │   └── actions/                         # Solana Actions & Blinks server (@solana/actions, Solflare-native)
 │       ├── package.json
 │       └── src/
@@ -175,7 +175,7 @@ blender-vaults/
 │       ├── main.tsx
 │       ├── App.tsx
 │       ├── styles/theme.css             # Upgraded mango-blender dark obsidian-indigo + amber quant design system
-│       ├── wallet/walletStandard.ts     # @wallet-standard/app (Solflare/Phantom/Backpack) + Devnet/Sim mode
+│       ├── wallet/walletStandard.ts     # @wallet-standard/app (Solflare/Phantom/Backpack) + Mainnet/Sim mode
 │       ├── sim/quantEngine.ts           # Instant zero-wallet live quant simulator (BigInt/exact math mirror)
 │       ├── generated/proof-manifest.json # Synced from formal/artifacts/proof-manifest.json
 │       └── components/
@@ -200,28 +200,28 @@ blender-vaults/
     ├── verify-formal.sh                 # Lean 4 build + blender-audit + certified ELF repro + math parity
     ├── check-anon-pii.sh                # Hard CI lint failing on any PII/username/email leak
     ├── verify-all.sh                    # Runs build-all + cargo test + LiteSVM + verify-formal + app build + PII check
-    └── devnet-demo.sh                   # Reproducible devnet deploy/seed + $PREDICT pm-AMM tx proof logger
+    └── mainnet-demo.sh                   # Reproducible mainnet deploy/seed + $PREDICT pm-AMM tx proof logger
 ```
 
-### Canonical Program IDs (Verified 32-Byte Base58 — ANON Deterministic Defaults)
+### Canonical Program IDs (Verified 32-Byte Base58 - ANON Deterministic Defaults)
 
 | Program | Canonical Program ID (`declare_id!` & `Anchor.toml`) | Notes |
 |---|---|---|
-| `blender_vaults` | `AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86` | Anchor v2 (`=2.0.0-rc.4`) |
-| `blender_binary` | `B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK` | Anchor v2 (`=2.0.0-rc.4`) |
-| `blender_venue` | `B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw` | Anchor v2 (`=2.0.0-rc.4`) |
+| `blender_vaults` | `8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ` | Anchor v2 (`=2.0.0-rc.4`) |
+| `blender_binary` | `55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen` | Anchor v2 (`=2.0.0-rc.4`) |
+| `blender_venue` | `9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7` | Anchor v2 (`=2.0.0-rc.4`) |
 | `blender_kernel` (`LeanSvmKernel`) | `2sLAGcn8JnD3gvkQUbcAw3JrjGUgfhXuJkgR9BzALxvS` | Certified `lean-svm` sBPF v3 `.so` |
 
-> **Devnet Note:** LiteSVM and localnet tests use the 4 canonical IDs above verbatim. For live Devnet deployments, update `[programs.devnet]` via `anchor keys sync` with freshly generated ANON keypairs (never committed to git).
+> **Mainnet Note:** LiteSVM and localnet tests use the 4 canonical IDs above verbatim. For live Mainnet deployments, update `[programs.mainnet]` via `anchor keys sync` with freshly generated ANON keypairs (never committed to git).
 
-### External Verified Solana Mainnet / Devnet Protocol IDs (Constants in `blender-vaults`, `blender-binary`, `packages/sdk`)
+### External Verified Solana Mainnet Protocol IDs (Constants in `blender-vaults`, `blender-binary`, `packages/sdk`)
 
 | External Protocol | Verified Address | Usage in BlenderVaults |
 |---|---|---|
 | **Token-2022** | `TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb` | Native mints (`bVAULT`, `bSHORT-Lx`, `PASS`/`FAIL`) & collateral |
 | **SPL Token (Legacy)** | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` | Universal `TokenInterface` backwards compatibility |
-| **`$PREDICT` `pm-AMM` (Bounty)** | `EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV` | Devnet/localnet prediction AMM CPI & SDK routing (`W1`) |
-| **`$PREDICT` Devnet `USDG` (T22)** | `4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7` | Devnet Token-2022 collateral for `$PREDICT` `pm-AMM` |
+| **`$PREDICT` `pm-AMM` (Bounty)** | `EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV` | Mainnet/localnet prediction AMM CPI & SDK routing (`W1`) |
+| **`$PREDICT` Mainnet `USDG` (T22)** | `2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH` | Mainnet Token-2022 collateral for `$PREDICT` `pm-AMM` |
 | **Phoenix Perpetuals (Mainnet / Beta)** | `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih` / `phDEVv4w6BcfkLrLNeXr8HhhgQxnxziVGXpGPcaadMf` | `VenueKind::PhoenixPerp` (`W3`, Judge: Phoenix) |
 | **Phoenix Ember Margin** | `EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy` | Phoenix Perps Token-2022 margin engine |
 | **Phoenix Spot v1** | `PhoeNiXZ8ByJGLkxNfZRnkUfjvmuYqLR89jjFHGqdXY` | Atomic crankless spot leg adapter |
@@ -381,7 +381,7 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
      $$\text{escrow\_balance} \ge \max(Y_{\text{circ}}, N_{\text{circ}}) \cdot U \quad \text{and} \quad \text{escrow\_balance} \ge |Y_{\text{circ}} - N_{\text{circ}}| \cdot U$$
    - **CPMM Curve (`amm_curve = 1`)**: Buying target outcome with $d$ collateral mints $d / U$ complete sets and swaps the opposite side into `(R_target, R_other)` with fee $\phi$: $\Delta_{\text{target}} = \lfloor \frac{R_{\text{target}} \cdot d_{\text{eff}}}{R_{\text{other}} + d_{\text{eff}}} \rfloor$, total out $= d/U + \Delta_{\text{target}}$.
    - **Paradigm Gaussian `pm-AMM` Curve (`amm_curve = 2`, aligning directly with `$PREDICT` `pm-AMM` Bounty `W1`!)**:
-     - Dynamic liquidity scales with remaining time to expiry: $L(t) = \max\left(L_{\min},\; \left\lfloor L_0 \cdot \sqrt{\frac{\max(1, T - t)}{T_0}} \right\rfloor\right)$ — bounding near-expiry LVR uniformly per unit time!
+     - Dynamic liquidity scales with remaining time to expiry: $L(t) = \max\left(L_{\min},\; \left\lfloor L_0 \cdot \sqrt{\frac{\max(1, T - t)}{T_0}} \right\rfloor\right)$ - bounding near-expiry LVR uniformly per unit time!
      - Invariant: $F(x, y; L) = (y - x)\Phi\!\left(\frac{y - x}{L}\right) + L \phi\!\left(\frac{y - x}{L}\right) - y = 0$, where $\Phi(z)$ and $\phi(z)$ are deterministic Q64.64 integer rational polynomial approximations (zero floats, error $< 10^{-5}$ over $|z| \le 6$, clamped at tails).
      - Spot implied probability: $P_{\text{PASS}} = \Phi\!\left(\frac{R_{\text{fail}} - R_{\text{pass}}}{L(t)}\right) \in (0, 1)$.
      - Given input swap $\Delta_{\text{other}}$ of unwanted outcome tokens (from 1:1 split), solve $F(R_{\text{target}} - \Delta_{\text{target}}, R_{\text{other}} + \Delta_{\text{other}}; L(t)) = 0$ for $\Delta_{\text{target}}$ using 8-step bracketed integer Newton-Raphson (rounding DOWN in favor of pool solvency!).
@@ -390,7 +390,7 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
 
 ## 5. Complete On-Chain Program Specifications (PDAs, Accounts, Instructions, Events, Errors)
 
-### 5.1 Program 1: `blender_venue` (`B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw`)
+### 5.1 Program 1: `blender_venue` (`9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7`)
 
 #### PDA Seeds
 - `VenueMarket`: `[b"venue_market", base_mint, quote_mint]`
@@ -443,7 +443,7 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
 
 ---
 
-### 5.2 Program 2: `blender_binary` (`B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK`)
+### 5.2 Program 2: `blender_binary` (`55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen`)
 
 #### PDA Seeds
 - `BinaryMarket`: `[b"binary_market", market_id.to_le_bytes()]`
@@ -469,14 +469,14 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
 | `0` | `init_binary_market(market_id, predicate_kind, amm_curve, unit_collateral, mint_end_slot, decide_end_slot, expiry_ts, threshold_i64, upper_bound_u64, amm_fee_bps, external_pm_amm_pool)` | Enforces `clock.slot < mint_end_slot < decide_end_slot`, `unit_collateral > 0`, `amm_fee_bps <= 500`. Creates Token-2022 `pass_mint` & `fail_mint` (`freeze_authority = None`, `mint_authority = binary_market`). Snapshots `VenueMarket.cum_funding_q64` if `FundingRegime`. |
 | `1` | `split_mint(pairs: u64)` | Modernized `binary-oracle-pair::Deposit`. Enforces `decision == 0`, `clock.slot < mint_end_slot` (**strict `<` closes frontrun overlap!**), transfers `pairs * unit_collateral` (delta safe), mints exact `pairs` PASS + `pairs` FAIL, `circulation += pairs`. |
 | `2` | `merge_burn(pairs: u64)` | Modernized `binary-oracle-pair::Withdraw(Undecided)`. Enforces `decision == 0` and `(slot < mint_end_slot \|\| slot > decide_end_slot)`. Burns **exact `pairs` PASS AND exact `pairs` FAIL** (**closes SPL drain bug!**), `circulation -= pairs`, releases `pairs * unit_collateral`. |
-| `3` | `trade_binary(size: u64, buy_price: u64, sell_price: u64)` | Modernized `binary-option::Trade`. Both `buyer` and `seller` sign (`buyer != seller`). Enforces `!settled`, `slot < mint_end_slot`, `size > 0`, `buy_price + sell_price == unit_collateral`. Runs fixed 4-quadrant netting (`(n_b + n_s) - n` in Case 2 — **closes SPL underflow panic!**) with `u128` checked math and **ZERO delegate-approval hacks**! |
+| `3` | `trade_binary(size: u64, buy_price: u64, sell_price: u64)` | Modernized `binary-option::Trade`. Both `buyer` and `seller` sign (`buyer != seller`). Enforces `!settled`, `slot < mint_end_slot`, `size > 0`, `buy_price + sell_price == unit_collateral`. Runs fixed 4-quadrant netting (`(n_b + n_s) - n` in Case 2 - **closes SPL underflow panic!**) with `u128` checked math and **ZERO delegate-approval hacks**! |
 | `4` | `seed_binary_amm(collateral_amount: u64, initial_prob_pass_bps: u16)` | Mints complete sets into `amm_pass_vault` / `amm_fail_vault`, initializes `amm_pass_reserve`, `amm_fail_reserve`, and Gaussian `amm_liquidity_l` (100% escrow-backed!). |
 | `5` | `buy_outcome_amm(collateral_in: u64, buy_pass: bool, min_outcome_out: u64)` | 1-tx atomic Split+Swap against `BinaryAmm` (CPMM or Paradigm Gaussian `pm-AMM` with dynamic $L(t)$). Enforces `outcome_out >= min_outcome_out`, updates volume/fee telemetry, preserves `escrow >= circulation * unit_collateral`. |
 | `6` | `sell_outcome_amm(outcome_in: u64, sell_pass: bool, min_collateral_out: u64)` | Swaps outcome tokens into `BinaryAmm` to form complete pairs, merges and releases collateral $\ge$ `min_collateral_out`. |
 | `7` | `settle_from_oracle()` | Permissionless inside `mint_end_slot <= clock.slot <= decide_end_slot` (and `clock.unix_timestamp >= expiry_ts`). Deterministically evaluates `VenueMarket` / Pyth oracle (`FundingRegime`, `PriceRangeBound`, or `PriceAbove`) and irreversibly sets `decision = Pass \| Fail`, `settled = 1`. |
 | `8` | `decide_authority(pass: bool)` | Only for `predicate_kind == 3`; signed by `decider` inside `[mint_end_slot, decide_end_slot]`. Irreversible. |
-| `9` | `redeem_settled(amount: u64)` | **Holder-signed (or Vault-PDA CPI-signed)** — 100% secondary-transfer composable! Burns `amount` of winning mint (`pass_mint` if `Pass`, `fail_mint` if `Fail`), decrements `circulation -= amount`, pays exact `amount * unit_collateral`. Rejects losing mint or `Undecided`. |
-| `10` | `route_predict_pm_amm(amount_in: u64, buy_yes: bool, min_out: u64)` | CPI wire adapter forwarding complete-set outcome swaps directly into **`$PREDICT` `pm-AMM`** (`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`) for devnet/mainnet bounty routing (`W1`)! |
+| `9` | `redeem_settled(amount: u64)` | **Holder-signed (or Vault-PDA CPI-signed)** - 100% secondary-transfer composable! Burns `amount` of winning mint (`pass_mint` if `Pass`, `fail_mint` if `Fail`), decrements `circulation -= amount`, pays exact `amount * unit_collateral`. Rejects losing mint or `Undecided`. |
+| `10` | `route_predict_pm_amm(amount_in: u64, buy_yes: bool, min_out: u64)` | CPI wire adapter forwarding complete-set outcome swaps directly into **`$PREDICT` `pm-AMM`** (`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`) for mainnet bounty routing (`W1`)! |
 
 #### Events & Errors (`BinaryError`, codes `6100–6129`)
 - Events: `BinaryMarketCreatedEvent`, `BinarySplitEvent`, `BinaryMergedEvent`, `BinaryTradedEvent`, `BinaryAmmSwapEvent`, `BinarySettledEvent`, `BinaryRedeemedEvent`.
@@ -484,7 +484,7 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
 
 ---
 
-### 5.3 Program 3: `blender_vaults` (`AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86`)
+### 5.3 Program 3: `blender_vaults` (`8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ`)
 
 #### PDA Seeds
 - `LeveragedShortPool`: `[b"short_pool", quote_mint, base_mint, pool_id.to_le_bytes()]`
@@ -524,12 +524,12 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
 | `3` | `crank_rebalance_short()` | Permissionless rebalance of `LeveragedShortPool` when `\|L_act - L_target\| > rebalance_drift_bps`; verifies NAV conservation `E_post >= E_pre * (1 - max_slippage)`, pays bounded keeper bounty. |
 | `4` | `init_vault(params: InitVaultParams)` | Initializes `BlenderVault` PDA + Token-2022 `bVAULT` mint (`freeze_authority = None`) + `quote_vault` + `base_vault` (+ binds `short_pool`/`short_receipt_vault`/`lp_position` for `DeltaNeutralLp`, or `perp_position` for `CashAndCarry`). Locks immutable `hard_max_*` ceilings forever. |
 | `5` | `deposit(quote_in: u64, min_shares_out: u64)` | Requires `!deposits_paused`, validates oracle freshness/confidence, marks live NAV, transfers `quote_in` (TransferFee delta safe), mints `shares = preview_deposit(actual_in, nav, total_shares)`, requires `shares >= min_shares_out && shares > 0`. |
-| `6` | `withdraw(shares_in: u64, min_quote_out: u64)` | **Never pausable (Zero-Operator-Key No-Rug T27)!** Marks live NAV, computes `quote_target = preview_redeem(shares_in, nav, total_shares)` minus `withdraw_fee_bps`. If `idle_quote < quote_target`, performs **atomic pro-rata unwind** (`shares_in / total_shares`) of Spot+Perp (`CashAndCarry`) or LP+`bSHORT-Lx` (`DeltaNeutralLp`) via venue CPI + internal short-pool burn — preserving vault delta-neutrality & health! Burns `shares_in`, transfers `quote_out >= min_quote_out`. |
+| `6` | `withdraw(shares_in: u64, min_quote_out: u64)` | **Never pausable (Zero-Operator-Key No-Rug T27)!** Marks live NAV, computes `quote_target = preview_redeem(shares_in, nav, total_shares)` minus `withdraw_fee_bps`. If `idle_quote < quote_target`, performs **atomic pro-rata unwind** (`shares_in / total_shares`) of Spot+Perp (`CashAndCarry`) or LP+`bSHORT-Lx` (`DeltaNeutralLp`) via venue CPI + internal short-pool burn - preserving vault delta-neutrality & health! Burns `shares_in`, transfers `quote_out >= min_quote_out`. |
 | `7` | `crank_rebalance()` | **Permissionless On-Chain Strategy Engine.** Validates oracle staleness, confidence, mark-vs-oracle band, and cooldown (bypassable in emergency margin rescue). Accrues funding via venue CPI. Requires $\ge 1$ active trigger (delta drift, leverage drift, idle drift, CLMM range breach, or funding-regime flip). Executes exact WAD split (`allocate_deployable_equity`) for `CashAndCarry` (or de-risks on negative funding) / `DeltaNeutralLp` (recentering CLMM `[s_a, s_b]` if out of range, adjusting `bSHORT-Lx` internally + spot swap + LP add/remove via CPI). Enforces post-rebalance invariants (`E_post >= E_pre * (1 - max_slippage)`, `delta_bps_post <= target_delta_tol_bps`, `margin_ratio_bps >= min_health`), pays bounded keeper bounty, updates telemetry, emits `VaultRebalancedEvent`. |
 | `8` | `buy_binary_hedge(collateral_amount: u64, min_hedge_tokens_out: u64)` | Enforces `collateral_amount <= nav * hedge_budget_bps / 10_000` (`<= hard_max_hedge_budget_bps`). CPIs `blender_binary::buy_outcome_amm` (`buy_pass = false`, acquiring `FUNDING_NEG` for `CashAndCarry` or `OUT_OF_RANGE` for `DeltaNeutralLp`) into `vault.hedge_token_vault`. |
 | `9` | `redeem_binary_hedge()` | Permissionless CPI to `blender_binary::redeem_settled` once `active_hedge_market` settles; deposits winning payout into `vault.quote_vault`, compounding NAV for all `bVAULT` holders! |
 | `10` | `update_vault_params(params: UpdateVaultParams)` | Signed by `authority` ONLY. Updates tunable params strictly clamped to immutable `hard_max_*` ceilings; cannot modify custody vaults, share mint, or withdraw user funds. |
-| `11` | `set_deposits_paused(paused: u8)` | Signed by `authority`. Pauses/resumes `deposit` only — **cannot pause `withdraw` or `crank_rebalance`**! |
+| `11` | `set_deposits_paused(paused: u8)` | Signed by `authority`. Pauses/resumes `deposit` only - **cannot pause `withdraw` or `crank_rebalance`**! |
 | `12` | `harvest_fees()` | Permissionless crystallization of accrued management + high-water-mark performance fees into `fee_recipient` shares. |
 
 #### Events & Errors (`VaultError`, codes `6000–6049`)
@@ -540,25 +540,25 @@ Let raw atom price be $P_{\text{raw}} = \frac{\text{quote\_atoms}}{\text{base\_a
 
 ## 6. Pluggable Real-Venue CPI Adapters (`VenueAdapter` Architecture)
 
-To win **both** real-world Solana composability (Phoenix / World / `$PREDICT` `pm-AMM` / Drift / Orca / Raydium) and **100% live end-to-end multi-program CPI execution** in LiteSVM & Devnet without Anchor-version dependency clashes:
+To win **both** real-world Solana composability (Phoenix / World / `$PREDICT` `pm-AMM` / Drift / Orca / Raydium) and **100% live end-to-end multi-program CPI execution** in LiteSVM & Mainnet without Anchor-version dependency clashes:
 
-1. **Live Default (`VenueKind::BlenderVenue = 0`)**: Full zero-copy Pinocchio CPI to `blender_venue` (perp margin, funding accrual, spot swap, CPMM/CLMM LP) + `blender_binary` (complete sets + Gaussian `pm-AMM` hedges). Every single instruction executes live on LiteSVM `0.18`, localnet, and devnet.
+1. **Live Default (`VenueKind::BlenderVenue = 0`)**: Full zero-copy Pinocchio CPI to `blender_venue` (perp margin, funding accrual, spot swap, CPMM/CLMM LP) + `blender_binary` (complete sets + Gaussian `pm-AMM` hedges). Every single instruction executes live on LiteSVM `0.18`, localnet, and mainnet.
 2. **Phoenix Perpetuals Adapter (`VenueKind::PhoenixPerp = 1`, `W3`)**:
    - Raw Pinocchio wire-layout adapter targeting `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih` (mainnet) / `phDEVv4w6BcfkLrLNeXr8HhhgQxnxziVGXpGPcaadMf` (beta) + Ember `EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy`.
    - Zero-copy `PerpAssetMap` funding/mark reader in both Rust (`adapters/phoenix.rs`) and TypeScript (`sdk/src/adapters/phoenix.ts`), plus optional Flight builder-code attribution tag and Hawkeye pre-trade margin health calculator surfaced in the UI!
-3. **`$PREDICT` `pm-AMM` Adapter (`W1` — Active $1K + $25K Backable Bounty!)**:
-   - Rust CPI encoder (`blender-binary/src/predict_adapter.rs`, `ix 10`) + TypeScript SDK client (`packages/sdk/src/adapters/predict.ts`) targeting **`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`** and Devnet USDG **`4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7`**, encoding exact Anchor discriminators (`sha256("global:<ix>")[..8]`) for `create_market`, `initialize_pool`, `buy_outcome_tokens`, `sell_outcome_tokens`, `swap`, `add_liquidity`, `remove_liquidity`, `resolve_market`, `redeem`.
-   - Exercised live on Devnet via `scripts/devnet-demo.sh` (`seeder.ts`) to produce real verifiable devnet transaction signatures, trades, volume, and fees on `$PREDICT` `pm-AMM`!
+3. **`$PREDICT` `pm-AMM` Adapter (`W1` - Active $1K + $25K Backable Bounty!)**:
+   - Rust CPI encoder (`blender-binary/src/predict_adapter.rs`, `ix 10`) + TypeScript SDK client (`packages/sdk/src/adapters/predict.ts`) targeting **`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`** and Mainnet USDG **`2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH`**, encoding exact Anchor discriminators (`sha256("global:<ix>")[..8]`) for `create_market`, `initialize_pool`, `buy_outcome_tokens`, `sell_outcome_tokens`, `swap`, `add_liquidity`, `remove_liquidity`, `resolve_market`, `redeem`.
+   - Exercised live on Mainnet via `scripts/mainnet-demo.sh` (`seeder.ts`) to produce real verifiable mainnet transaction signatures, trades, volume, and fees on `$PREDICT` `pm-AMM`!
 4. **Drift v2 (`2`), Raydium CPMM (`3`), Orca Whirlpools (`4`) Wire Adapters**:
    - Raw 8-byte Anchor discriminator CPI instruction builders in `blender-vaults/src/adapters/external_venues.rs` so upgrading any vault from `BlenderVenue` to external mainnet liquidity requires zero architectural rewrite and zero incompatible Anchor `0.29`/`0.30` crate dependencies.
 
 ---
 
-## 7. Formal Verification Integration (`formal/` — 34 Theorems + Certified sBPF v3 ELF)
+## 7. Formal Verification Integration (`formal/` - 34 Theorems + Certified sBPF v3 ELF)
 
 Full specification lives in `docs/formal-verification.md`. Summary of mandatory integration contracts:
 1. **34 Machine-Checked Lean `4.36.0` Theorems (0 `sorry`, strictly `[propext, Classical.choice, Quot.sound]`)**:
-   - `DeltaNeutral.lean` (`T1–T5`), `ClmmRebalance.lean` (`T6–T9`), `CashAndCarry.lean` (`T10–T13`), `VaultShares.lean` (`T14–T18`), `BinaryMarkets.lean` (`T19–T25` — closing SPL `binary-oracle-pair` drain/frontrun, SPL `binary-option` Case 2 underflow, plus `$PREDICT` `pm-AMM` solvency!), `SvmTransitions.lean` (`T26–T30` — including `percolator-lean`-style Zero-Operator-Key No-Rug Non-Interference `T27`!), and `LeanSvmKernel.lean` (`T31–T34` over `SvmState.mem`).
+   - `DeltaNeutral.lean` (`T1–T5`), `ClmmRebalance.lean` (`T6–T9`), `CashAndCarry.lean` (`T10–T13`), `VaultShares.lean` (`T14–T18`), `BinaryMarkets.lean` (`T19–T25` - closing SPL `binary-oracle-pair` drain/frontrun, SPL `binary-option` Case 2 underflow, plus `$PREDICT` `pm-AMM` solvency!), `SvmTransitions.lean` (`T26–T30` - including `percolator-lean`-style Zero-Operator-Key No-Rug Non-Interference `T27`!), and `LeanSvmKernel.lean` (`T31–T34` over `SvmState.mem`).
 2. **Real Certified sBPF v3 Binary (`formal/artifacts/blender_kernel.cert.so`)**:
    - Compiled via `aeyakovenko/lean-svm` (`rev = f68a71760ee34ae2425d243d77af594bf718e8d4`) using `lake exe lean-svm build ... --certify` (passing `certifyLoweredProg`, `validateOptProgram`, `validateProgramRefinement`, and deterministic SHA-256 `cmp -s`).
    - Loaded and tested live in `tests/tests/lean_kernel_litesvm.rs` on LiteSVM `0.18` (all 4 instructions + adversarial wrong-owner/invalid-layout rejection).
@@ -567,7 +567,7 @@ Full specification lives in `docs/formal-verification.md`. Summary of mandatory 
 
 ---
 
-## 8. Modernized UI Specification (`app/` — Upgraded `mango-blender-ui`)
+## 8. Modernized UI Specification (`app/` - Upgraded `mango-blender-ui`)
 
 Elevates `mango-blender-ui`'s iconic dark-indigo & amber identity (`#141026` / `#FF9C24`) into a razor-sharp, institutional 2026 Solana quant terminal:
 
@@ -578,14 +578,14 @@ Elevates `mango-blender-ui`'s iconic dark-indigo & amber identity (`#141026` / `
 
 ### Wallet, Mode & Zero-Friction Judge Experience (`W4`, `W13`)
 - **Zero-Wallet Instant Simulator Mode (Default on Load):** Full dashboard, live quant sliders, charts, binary AMM trade simulations, and 34-theorem Proof Explorer work **immediately** on first load with zero wallet popups.
-- **1-Click Mode Toggle (`Simulator` ↔ `Devnet Live` ↔ `Localnet`):** Uses `@wallet-standard/app` (`^1.1.0`) auto-discovering **Solflare** (featured first with Solflare badge), Phantom, and Backpack — showing clean human-readable transaction previews (Token-2022 mint symbols, `min_shares_out`/`min_quote_out`, exact CUs).
+- **1-Click Mode Toggle (`Simulator` ↔ `Mainnet Live` ↔ `Localnet`):** Uses `@wallet-standard/app` (`^1.1.0`) auto-discovering **Solflare** (featured first with Solflare badge), Phantom, and Backpack - showing clean human-readable transaction previews (Token-2022 mint symbols, `min_shares_out`/`min_quote_out`, exact CUs).
 
 ### 6 Core Terminal Views
 1. **Overview & Vaults (`VaultsOverview.tsx`)**: Portfolio KPI strip (Total TVL, Blended Delta-Neutral APR, Net Delta `0.00%`, Active Binary Hedges, Verified Proofs `34/34`), Strategy Cards for **Cash-and-Carry SOL/USDC** & **Delta-Neutral CLMM LP × 3x Short**, slide-over Deposit/Withdraw drawer (with ERC-4626 virtual-share protection pill, `MAX` button, slippage selector, live share/quote preview), and one-click permissionless **Crank Rebalance** button displaying estimated keeper bounty.
-2. **Interactive Quant Lab (`QuantLab.tsx`)**: Real-time sliders for Spot Price $P$, Target Leverage $L \in [1\times, 10\times]$, CLMM Range $[P_a, P_b]$, Perp Funding Rate $r_f$, and AMM Fee APR — driving interactive `lightweight-charts 5` curves for dynamic $w_b(P)$, $f_{\text{LP}}(P) / f_{\text{perp}}(P)$, Hedged vs Unhedged LP PnL, Hawkeye-style Margin Health Gauge, and 30-day Yield Attribution breakdown (LP Fees + Funding − Rebalance Drag + Binary Hedge Payout).
+2. **Interactive Quant Lab (`QuantLab.tsx`)**: Real-time sliders for Spot Price $P$, Target Leverage $L \in [1\times, 10\times]$, CLMM Range $[P_a, P_b]$, Perp Funding Rate $r_f$, and AMM Fee APR - driving interactive `lightweight-charts 5` curves for dynamic $w_b(P)$, $f_{\text{LP}}(P) / f_{\text{perp}}(P)$, Hedged vs Unhedged LP PnL, Hawkeye-style Margin Health Gauge, and 30-day Yield Attribution breakdown (LP Fees + Funding − Rebalance Drag + Binary Hedge Payout).
 3. **Tokenized Leveraged Short Desk (`ShortDesk.tsx`)**: Standalone mint/burn/crank desk for composable Token-2022 `bSHORT-SOL-3x` receipts showing live leverage band `[2.5x, 3.5x]`, cumulative funding earned, and margin ratio.
-4. **Binary Markets & `$PREDICT` `pm-AMM` Hedge Desk (`BinaryDesk.tsx`)**: Live **Funding-Regime (`FUNDING_POS`/`FUNDING_NEG`)** and **CLMM Range (`IN_RANGE`/`OUT_OF_RANGE`)** markets with World-style `Split`/`Merge`, Fixed 4-Quadrant `Matched Trade`, 1-Click `Gaussian pm-AMM` Buy/Sell, live **Paradigm Gaussian `pm-AMM` vs CPMM Near-Expiry LVR Chart**, Permissionless `Oracle Settle` & `Redeem`, and Devnet `$PREDICT` `pm-AMM` transaction links.
-5. **Formal Verification & Lean-SVM Proof Explorer (`ProofExplorer.tsx`)**: Consumes `app/src/generated/proof-manifest.json` (with exact schema fallback) — shows `34/34 Theorems Proved`, `0 sorry`, `[propext, Classical.choice, Quot.sound]` badge, module filter pills, upstream prior-art exploit closure cards, and certified `blender_kernel.cert.so` sBPF v3 size + SHA-256 receipt.
+4. **Binary Markets & `$PREDICT` `pm-AMM` Hedge Desk (`BinaryDesk.tsx`)**: Live **Funding-Regime (`FUNDING_POS`/`FUNDING_NEG`)** and **CLMM Range (`IN_RANGE`/`OUT_OF_RANGE`)** markets with World-style `Split`/`Merge`, Fixed 4-Quadrant `Matched Trade`, 1-Click `Gaussian pm-AMM` Buy/Sell, live **Paradigm Gaussian `pm-AMM` vs CPMM Near-Expiry LVR Chart**, Permissionless `Oracle Settle` & `Redeem`, and Mainnet `$PREDICT` `pm-AMM` transaction links.
+5. **Formal Verification & Lean-SVM Proof Explorer (`ProofExplorer.tsx`)**: Consumes `app/src/generated/proof-manifest.json` (with exact schema fallback) - shows `34/34 Theorems Proved`, `0 sorry`, `[propext, Classical.choice, Quot.sound]` badge, module filter pills, upstream prior-art exploit closure cards, and certified `blender_kernel.cert.so` sBPF v3 size + SHA-256 receipt.
 6. **Solana Actions & Blinks Hub (`BlinksHub.tsx`)**: Live preview + copyable Solflare Blink URLs for `/api/actions/deposit`, `/api/actions/short`, and `/api/actions/hedge`.
 
 ---
@@ -599,8 +599,8 @@ Every worker owns **strictly disjoint file globs** so zero merge conflicts can o
 | **`program-vaults`** | `Cargo.toml`, `Anchor.toml`, `.gitignore`, `crates/blender-math/**`, `programs/blender-vaults/**` | `programs/blender-binary/`, `programs/blender-venue/`, `formal/`, `packages/`, `app/`, `tests/`, `scripts/` | **Milestone 1 (fast, ~3 min):** Land root `Cargo.toml`, `Anchor.toml`, `.gitignore`, and complete `#![no_std]` `crates/blender-math` (passing `cargo test -p blender-math`) -> post `@program-binary-venue` immediately! **Milestone 2:** Complete `programs/blender-vaults` (all 13 ixs, `LeveragedShortPool` + `BlenderVault`, Phoenix/Drift/Raydium/Orca wire adapters, `cargo build-sbf --tools-version v1.57` green). |
 | **`program-binary-venue`** | `programs/blender-venue/**`, `programs/blender-binary/**` | `Cargo.toml`, `Anchor.toml`, `crates/blender-math/`, `programs/blender-vaults/`, `formal/`, `packages/`, `app/`, `tests/`, `scripts/` | Waits for `program-vaults` Milestone 1 (`Cargo.toml` + `crates/blender-math`), then builds complete `blender_venue` (13 ixs) + `blender_binary` (11 ixs including fixed SPL pair/option netting, Gaussian `pm-AMM`, and `$PREDICT` `pm-AMM` CPI adapter), both compiling cleanly with `cargo build-sbf --tools-version v1.57`. |
 | **`lean-verifier`** | `formal/**` (`lean-toolchain`, `lakefile.toml`, `BlenderFormal.lean`, `AuditMain.lean`, `BlenderFormal/*.lean`, `formal/artifacts/*`) | `Cargo.toml`, `crates/`, `programs/`, `packages/`, `app/`, `tests/`, `scripts/` | **Starts IMMEDIATELY (zero deps!).** Implements all 34 zero-sorry Lean `4.36.0` theorems + `AuditMain.lean` (`Lean.collectAxioms` gate) + `LeanSvmKernel.lean`, runs `lake build BlenderFormal blender-audit`, generates `formal/artifacts/proof-manifest.json` & `math-vectors.json`, and compiles reproducible `formal/artifacts/blender_kernel.cert.so` via `lean-svm --certify`. |
-| **`sdk-keeper`** | `packages/sdk/**`, `packages/keeper/**`, `packages/actions/**` | `crates/`, `programs/`, `formal/`, `app/`, `tests/`, `scripts/` | **Starts IMMEDIATELY** against frozen byte offsets, PDAs, and `#[discrim = N]` specs in §5. Builds zero-copy TS SDK, `$PREDICT` `pm-AMM` devnet adapter, Phoenix Rise/Hawkeye adapter, permissionless Jito keeper crank + OrbitFlare/Helius RPC switcher, and `@solana/actions` Blinks server. Passes `tsc --noEmit` + unit tests. |
-| **`ui-builder`** | `app/**` (including default `app/src/generated/proof-manifest.json` matching §7 schema) | `crates/`, `programs/`, `formal/`, `packages/`, `tests/`, `scripts/` | **Starts IMMEDIATELY** against §8 design tokens, SDK contract, and `proof-manifest.json` schema. Builds full 6-view upgraded `mango-blender-ui` terminal (Instant Quant Simulator + Solflare Wallet Standard Devnet/Localnet mode + `lightweight-charts` + Binary/pm-AMM LVR Lab + Proof Explorer + Blinks Hub). Passes `tsc -b && vite build`. |
+| **`sdk-keeper`** | `packages/sdk/**`, `packages/keeper/**`, `packages/actions/**` | `crates/`, `programs/`, `formal/`, `app/`, `tests/`, `scripts/` | **Starts IMMEDIATELY** against frozen byte offsets, PDAs, and `#[discrim = N]` specs in §5. Builds zero-copy TS SDK, `$PREDICT` `pm-AMM` mainnet adapter, Phoenix Rise/Hawkeye adapter, permissionless Jito keeper crank + OrbitFlare/Helius RPC switcher, and `@solana/actions` Blinks server. Passes `tsc --noEmit` + unit tests. |
+| **`ui-builder`** | `app/**` (including default `app/src/generated/proof-manifest.json` matching §7 schema) | `crates/`, `programs/`, `formal/`, `packages/`, `tests/`, `scripts/` | **Starts IMMEDIATELY** against §8 design tokens, SDK contract, and `proof-manifest.json` schema. Builds full 6-view upgraded `mango-blender-ui` terminal (Instant Quant Simulator + Solflare Wallet Standard Mainnet/Localnet mode + `lightweight-charts` + Binary/pm-AMM LVR Lab + Proof Explorer + Blinks Hub). Passes `tsc -b && vite build`. |
 | **`verifier`** | `tests/**`, `scripts/**`, `README.md` (+ final copy-sync of `formal/artifacts/proof-manifest.json` -> `app/src/generated/proof-manifest.json` after `ui-builder` & `lean-verifier` finish) | `crates/`, `programs/`, `formal/`, `packages/`, `app/src/**` (except syncing `proof-manifest.json`) | Runs full end-to-end verification: `build-all.sh` (`--tools-version v1.57`), LiteSVM `0.18` multi-program E2E + security regression suite (reproducing every fixed `mango-blender`/SPL exploit + no-rug + `blender_kernel.cert.so`), `lean_vector_parity` bit-exact Rust↔Lean check, `verify-formal.sh`, `app` production build, `check-anon-pii.sh` zero-PII gate, and CU/bytecode telemetry report in `README.md`. |
 
 ---

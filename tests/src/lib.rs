@@ -24,9 +24,9 @@ use std::path::{Path, PathBuf};
 // Canonical Program IDs (docs/architecture.md §2)
 // ============================================================================
 
-pub const BLENDER_VAULTS_ID: Pubkey = pubkey!("AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86");
-pub const BLENDER_BINARY_ID: Pubkey = pubkey!("B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK");
-pub const BLENDER_VENUE_ID: Pubkey = pubkey!("B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw");
+pub const BLENDER_VAULTS_ID: Pubkey = pubkey!("8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ");
+pub const BLENDER_BINARY_ID: Pubkey = pubkey!("55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen");
+pub const BLENDER_VENUE_ID: Pubkey = pubkey!("9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7");
 pub const BLENDER_KERNEL_ID: Pubkey = pubkey!("2sLAGcn8JnD3gvkQUbcAw3JrjGUgfhXuJkgR9BzALxvS");
 
 pub const TOKEN_PROGRAM_ID: Pubkey = pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");

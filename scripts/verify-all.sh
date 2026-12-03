@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# BlenderVaults — Master 8-Gate Verification Pipeline (docs/architecture.md §10)
+# BlenderVaults - Master 8-Gate Verification Pipeline (docs/architecture.md §10)
 # Exits 0 ONLY when ALL 8 gates pass with 0 errors, 0 warnings, 0 sorry, 0 PII leaks.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

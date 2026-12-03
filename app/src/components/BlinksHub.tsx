@@ -338,7 +338,7 @@ export const BlinksHub: React.FC<BlinksHubProps> = ({
           <div>
             <h2 className="section-title" style={{ fontSize: 15.5 }}>
               <Sparkles size={15} className="text-cyan" />
-              Live Action JSON — GET {activeSpec.endpoint}
+              Live Action JSON - GET {activeSpec.endpoint}
             </h2>
             <p className="section-desc">
               Served by <span className="mono">packages/actions</span> with <span className="mono">ACTIONS_CORS_HEADERS</span> &amp; permissionless mint params

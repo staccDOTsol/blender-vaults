@@ -116,10 +116,10 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
               <button
                 type="button"
-                className={`net-btn ${networkMode === 'devnet' ? 'active devnet' : ''}`}
-                onClick={() => onSelectNetwork('devnet')}
+                className={`net-btn ${networkMode === 'mainnet' ? 'active mainnet' : ''}`}
+                onClick={() => onSelectNetwork('mainnet')}
               >
-                Devnet
+                Mainnet
               </button>
               <button
                 type="button"
@@ -189,12 +189,12 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="mono text-secondary" style={{ fontSize: 11.5 }}>
                   {networkMode === 'simulator'
                     ? 'Zero-Wallet Instant Quant Simulator (Exact BigInt Math)'
-                    : networkMode === 'devnet'
-                      ? `Solana Devnet RPC ${rpcStatus === 'connected' && rpcSlot ? `· Slot ${rpcSlot.toLocaleString()}` : '· Live Ready'}`
+                    : networkMode === 'mainnet'
+                      ? `Solana Mainnet RPC ${rpcStatus === 'connected' && rpcSlot ? `· Slot ${rpcSlot.toLocaleString()}` : '· Live Ready'}`
                       : `Solana Localnet 127.0.0.1:8899 ${rpcStatus === 'connected' && rpcSlot ? `· Slot ${rpcSlot.toLocaleString()}` : '· Standby'}`}
                 </div>
               </div>
-              <span className={`badge ${networkMode === 'simulator' ? 'emerald' : networkMode === 'devnet' ? 'amber' : 'cyan'}`}>
+              <span className={`badge ${networkMode === 'simulator' ? 'emerald' : networkMode === 'mainnet' ? 'amber' : 'cyan'}`}>
                 <Cpu size={11} />
                 {networkMode.toUpperCase()}
               </span>

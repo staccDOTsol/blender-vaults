@@ -10,7 +10,6 @@ import {
   KAMINO_LEND_V2_PROGRAM_ID,
   MARGINFI_V2_PROGRAM_ID,
   ORCA_WHIRLPOOL_PROGRAM_ID,
-  PHOENIX_PERP_BETA_PROGRAM_ID,
   PHOENIX_PERP_PROGRAM_ID,
   PREDICT_PM_AMM_PROGRAM_ID,
   RAYDIUM_CLMM_PROGRAM_ID,
@@ -52,7 +51,6 @@ export interface ExternalVenueMetadata {
     | "lending-bank"
     | "clearinghouse";
   programId: PublicKey;
-  devnetProgramId?: PublicKey;
   token2022Supported: boolean;
   permissionlessCpi: boolean;
   venueKind?: VenueKind;
@@ -68,7 +66,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "BlenderVenue Clearinghouse & Permissionless Banks",
     category: "clearinghouse",
     programId: BLENDER_VENUE_PROGRAM_ID,
-    devnetProgramId: BLENDER_VENUE_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     venueKind: VenueKind.BlenderVenue,
@@ -79,7 +76,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "Phoenix Perpetuals (Rise + Ember)",
     category: "perp",
     programId: PHOENIX_PERP_PROGRAM_ID,
-    devnetProgramId: PHOENIX_PERP_BETA_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     venueKind: VenueKind.PhoenixPerp,
@@ -90,7 +86,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "Drift Protocol v2 (Perps + Spot Borrow + High-Lev)",
     category: "perp",
     programId: DRIFT_V2_PROGRAM_ID,
-    devnetProgramId: DRIFT_V2_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     venueKind: VenueKind.DriftV2,
@@ -101,7 +96,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "Raydium CPMM",
     category: "amm-cpmm",
     programId: RAYDIUM_CPMM_PROGRAM_ID,
-    devnetProgramId: RAYDIUM_CPMM_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     venueKind: VenueKind.RaydiumCpmm,
@@ -112,7 +106,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "Raydium CLMM",
     category: "amm-clmm",
     programId: RAYDIUM_CLMM_PROGRAM_ID,
-    devnetProgramId: RAYDIUM_CLMM_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     notes: "Concentrated-liquidity AMM with dynamic base weight w_b(P) across [P_a, P_b]",
@@ -122,7 +115,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "Orca Whirlpools",
     category: "amm-clmm",
     programId: ORCA_WHIRLPOOL_PROGRAM_ID,
-    devnetProgramId: ORCA_WHIRLPOOL_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     venueKind: VenueKind.OrcaWhirlpool,
@@ -133,7 +125,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "$PREDICT pm-AMM (Spark)",
     category: "prediction-amm",
     programId: PREDICT_PM_AMM_PROGRAM_ID,
-    devnetProgramId: PREDICT_PM_AMM_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     notes: "Paradigm Gaussian pm-AMM bounding near-expiry LVR with dynamic L(t)",
@@ -152,7 +143,6 @@ export const EXTERNAL_VENUE_REGISTRY: Record<
     name: "Marginfi v2 Banks & Project 0 (p0 / 0.xyz)",
     category: "lending-bank",
     programId: MARGINFI_V2_PROGRAM_ID,
-    devnetProgramId: MARGINFI_V2_PROGRAM_ID,
     token2022Supported: true,
     permissionlessCpi: true,
     notes: "Permissionless lending banks (add_bank, deposit, borrow, repay, flashloan) + Project 0 unified DeFi prime-brokerage cross-margin",

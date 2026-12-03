@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# BlenderVaults — Strict ANON OpSec & PII Lint Gate
+# BlenderVaults - Strict ANON OpSec & PII Lint Gate
 # Fails immediately if any tracked/workspace text file contains:
 #   - Local machine home paths (macOS / Linux / Windows user dirs)
-#   - Current workstation OS username (derived dynamically — never hardcoded)
+#   - Current workstation OS username (derived dynamically - never hardcoded)
 #   - Personal or non-ANON email addresses (only anon@blendervaults.xyz allowed)
 #   - Hardcoded secret keys / BIP-39 mnemonics / 64-byte Solana secret arrays
 #   - Non-ANON git author/committer metadata (if initialized as a git repo)
@@ -13,7 +13,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 echo "================================================================"
-echo " BlenderVaults — Strict ANON OpSec & PII Audit"
+echo " BlenderVaults - Strict ANON OpSec & PII Audit"
 echo "================================================================"
 
 FAILURES=0
@@ -147,4 +147,4 @@ if [[ "$FAILURES" -ne 0 ]]; then
   exit 1
 fi
 
-echo "PASS: Strict ANON OpSec Gate — zero PII, zero local paths, zero non-ANON metadata."
+echo "PASS: Strict ANON OpSec Gate - zero PII, zero local paths, zero non-ANON metadata."

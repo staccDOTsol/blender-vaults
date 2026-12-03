@@ -2,7 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 
 // ============================================================================
 // Pure-TypeScript Synchronous SHA-256 (FIPS 180-4)
-// Zero Node-only dependencies — works identically in Browser, Bun, and Node.
+// Zero Node-only dependencies: works identically in Browser, Bun, and Node.
 // ============================================================================
 
 const SHA256_K = new Uint32Array([

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# BlenderVaults — Lean 4.36.0 + aeyakovenko/lean-svm Formal Verification Gate
+# BlenderVaults - Lean 4.36.0 + aeyakovenko/lean-svm Formal Verification Gate
 # Verifies:
 #   1. Zero-warning Lean build of BlenderFormal & blender-audit
 #   2. Static grep check confirming 0 sorry / admit / custom axiom declarations
@@ -18,7 +18,7 @@ SKIP_ELF_REPRO="${SKIP_ELF_REPRO:-0}"
 SKIP_MANIFEST_SYNC="${SKIP_MANIFEST_SYNC:-0}"
 
 echo "================================================================"
-echo " BlenderVaults — Formal Verification Gate (Lean 4.36.0 + lean-svm)"
+echo " BlenderVaults - Formal Verification Gate (Lean 4.36.0 + lean-svm)"
 echo "================================================================"
 
 if [[ ! -d "$FORMAL_DIR" ]]; then

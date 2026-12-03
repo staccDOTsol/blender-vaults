@@ -49,6 +49,6 @@ pub fn expected_venue_program(venue_kind: u8) -> Option<Address> {
         VENUE_KIND_PREDICT_PM_AMM => Some(external_venues::PREDICT_PM_AMM_PROGRAM_ID),
         VENUE_KIND_DFLOW_KALSHI => Some(external_venues::DFLOW_ROUTER_PROGRAM_ID),
         VENUE_KIND_WORLD_PREDICT => Some(external_venues::WORLD_PREDICT_PROGRAM_ID),
-        _ => None, // Permissionless custom/sidecar/devnet program verified executable at init
+        _ => None, // Permissionless custom/sidecar/mainnet program verified executable at init
     }
 }

@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { Connection, Keypair, type Commitment } from "@solana/web3.js";
 
 // ============================================================================
-// Multi-RPC Switcher (OrbitFlare / Helius / Devnet / Localnet / Custom)
+// Multi-RPC Switcher (OrbitFlare / Helius / Mainnet / Localnet / Custom)
 // Zero hardcoded private keys or personal paths!
 // ============================================================================
 
 export type RpcProviderKind =
   | "orbitflare"
   | "helius"
-  | "devnet"
+  | "mainnet"
   | "localnet"
   | "custom";
 
@@ -24,7 +24,7 @@ export interface RpcEndpointConfig {
 export function resolveRpcConfig(
   env: Record<string, string | undefined> = process.env,
 ): RpcEndpointConfig {
-  const providerRaw = (env.BLENDER_RPC_PROVIDER ?? "devnet").toLowerCase();
+  const providerRaw = (env.BLENDER_RPC_PROVIDER ?? "mainnet").toLowerCase();
   const commitment = (env.SOLANA_COMMITMENT as Commitment | undefined) ?? "confirmed";
 
   if (providerRaw === "orbitflare") {
@@ -32,30 +32,26 @@ export function resolveRpcConfig(
     const httpUrl =
       env.ORBITFLARE_RPC_URL ??
       (apiKey
-        ? `https://devnet.orbitflare.com/?api_key=${apiKey}`
-        : "https://api.devnet.solana.com");
+        ? `https://mainnet.orbitflare.com/?api_key=${apiKey}`
+        : "https://api.mainnet-beta.solana.com");
     const wsUrl =
       env.ORBITFLARE_WS_URL ??
-      (apiKey ? `wss://devnet.orbitflare.com/?api_key=${apiKey}` : undefined);
+      (apiKey ? `wss://mainnet.orbitflare.com/?api_key=${apiKey}` : undefined);
     return {
       provider: "orbitflare",
       httpUrl,
       wsUrl,
       commitment,
-      clusterLabel: "orbitflare-staked",
+      clusterLabel: "orbitflare-mainnet",
     };
   }
 
   if (providerRaw === "helius") {
     const apiKey = env.HELIUS_API_KEY;
-    const network = (env.HELIUS_NETWORK ?? "devnet").toLowerCase();
-    const host =
-      network === "mainnet"
-        ? "mainnet.helius-rpc.com"
-        : "devnet.helius-rpc.com";
+    const host = "mainnet.helius-rpc.com";
     const httpUrl =
       env.HELIUS_RPC_URL ??
-      (apiKey ? `https://${host}/?api-key=${apiKey}` : "https://api.devnet.solana.com");
+      (apiKey ? `https://${host}/?api-key=${apiKey}` : "https://api.mainnet-beta.solana.com");
     const wsUrl =
       env.HELIUS_WS_URL ??
       (apiKey ? `wss://${host}/?api-key=${apiKey}` : undefined);
@@ -64,7 +60,7 @@ export function resolveRpcConfig(
       httpUrl,
       wsUrl,
       commitment,
-      clusterLabel: `helius-${network}`,
+      clusterLabel: "helius-mainnet",
     };
   }
 
@@ -89,11 +85,11 @@ export function resolveRpcConfig(
   }
 
   return {
-    provider: "devnet",
-    httpUrl: env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com",
-    wsUrl: env.SOLANA_WS_URL ?? "wss://api.devnet.solana.com",
+    provider: "mainnet",
+    httpUrl: env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
+    wsUrl: env.SOLANA_WS_URL ?? "wss://api.mainnet-beta.solana.com",
     commitment,
-    clusterLabel: "devnet",
+    clusterLabel: "mainnet-beta",
   };
 }
 

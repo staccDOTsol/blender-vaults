@@ -142,7 +142,7 @@ export const VaultsOverview: React.FC<VaultsOverviewProps> = ({
         instructionName: 'blender_vaults::deposit (#5)',
         estimatedCUs: 48_400,
         tokenMints: [
-          { symbol: 'USDC', standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+          { symbol: 'USDC', standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdc },
           {
             symbol: activeDrawerVault.ticker,
             standard: 'Token-2022',
@@ -186,7 +186,7 @@ export const VaultsOverview: React.FC<VaultsOverviewProps> = ({
             standard: 'Token-2022',
             address: activeDrawerVault.shareMintAddress,
           },
-          { symbol: 'USDC', standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+          { symbol: 'USDC', standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdc },
         ],
         slippageBounds: `min_quote_out >= ${formatFullUsd(drawerPreview.minOut)} USDC (${(slippageBps / 100).toFixed(2)}%)`,
         items: [
@@ -630,7 +630,7 @@ export const VaultsOverview: React.FC<VaultsOverviewProps> = ({
               <ShieldCheck size={16} className="text-cyan" style={{ flexShrink: 0 }} />
               <span>
                 <strong className="text-cyan">ERC-4626 Virtual-Shares Protected:</strong>{' '}
-                <span className="mono">ΔA=1, ΔS=1000</span> — mathematically immune to first-depositor inflation (Lean T14–T16).
+                <span className="mono">ΔA=1, ΔS=1000</span> - mathematically immune to first-depositor inflation (Lean T14–T16).
               </span>
             </div>
 

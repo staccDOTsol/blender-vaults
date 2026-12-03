@@ -29,7 +29,7 @@ const TEST_CONFIG: ActionsRuntimeConfig = {
   recentBlockhashOverride: "11111111111111111111111111111111",
 };
 
-describe("@blender-vaults/actions — Solana Blinks v2.2 Spec & CORS", () => {
+describe("@blender-vaults/actions - Solana Blinks v2.2 Spec & CORS", () => {
   test("GET /actions.json & OPTIONS preflight return valid spec v2.2 CORS headers", async () => {
     const opt = await dispatchActionRequest({
       method: "OPTIONS",

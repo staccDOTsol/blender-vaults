@@ -44,8 +44,33 @@ export const PREDICT_PM_AMM_PROGRAM_ID = new PublicKey(
   "EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV",
 );
 
-export const PREDICT_DEVNET_USDG_MINT = new PublicKey(
-  "4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7",
+export const MAINNET_USDG_MINT = new PublicKey(
+  "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+);
+
+export const TOROSOL_MINT = new PublicKey(
+  "Gmd2K22WVRjhMH7eFfAWNa2y782zKSgHcgd8Gd457Mzt",
+);
+
+// Live Solana Mainnet Initialized Accounts (toroSOL / USDC)
+export const MAINNET_TOROSOL_VENUE_MARKET = new PublicKey(
+  "FwX2X3iFyk41A6PwQAYnBfMCf313j4YbptgWWUbiyERi",
+);
+
+export const MAINNET_TOROSOL_VENUE_BANK = new PublicKey(
+  "DeNZ5P3ohEDJ4YjRKEMfTPYtDLVVF2BSyLrAYGQu3xuh",
+);
+
+export const MAINNET_TOROSOL_SHORT_POOL = new PublicKey(
+  "GnsbrqxuWD2bgAow7DYxJAdnbEBFANmt2jjKBK7zWDJP",
+);
+
+export const MAINNET_TOROSOL_BINARY_MARKET = new PublicKey(
+  "HnmDxSe9Bmn1cw6LkEhPa46w3avycMMVxjRVjLqCsdDJ",
+);
+
+export const MAINNET_TOROSOL_DN_VAULT = new PublicKey(
+  "DjZvjPiaZKgmfmgZoypAME6xJKPware2RTb1d62bxFon",
 );
 
 export const PHOENIX_PERP_PROGRAM_ID = new PublicKey(
@@ -127,8 +152,8 @@ export const JITO_TIP_ACCOUNTS: readonly PublicKey[] = [
   new PublicKey("3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT"),
 ] as const;
 
-export const DEVNET_USDC_MINT = new PublicKey(
-  "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+export const MAINNET_USDC_MINT = new PublicKey(
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
 );
 
 export const WRAPPED_SOL_MINT = new PublicKey(

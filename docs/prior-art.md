@@ -9,7 +9,7 @@
 | Upstream Prior Art | Original Stack / Program ID | Core Primitive | Source-Verified Critical Flaws to Eliminate | BlenderVaults 2026 Target |
 |---|---|---|---|---|
 | `dboures/mango-blender` | Anchor `0.20.1`, Solana `1.8.5`, Mango v3, SPL Token `3.1.1` (`HzJMW7y12YSPDZMWNeqKDR51QnHwhF3TB96CZsPhpNoB`) | Pooled margin vault PDA owning venue account + minting proportional IOU shares on deposit / burning on withdraw | Unbound `mango_account`/`mango_group` (account-substitution drain), no virtual-shares inflation protection, zero-share minting, `Pool` space overflow (`len > 27`), `NAV <= 0` panic, margin-locked withdrawals, off-chain trusted delegate (zero on-chain strategy rules), OOB `remaining_accounts[0..14]` | Anchor v2 (`=2.0.0-rc.4`) zero-copy Pod vaults (`CashAndCarry` & `DeltaNeutralLp`), Token-2022 share + leveraged-short receipt mints (`freeze_authority = None`), virtual-shares offset, share-denominated `withdraw` with atomic unwind, permissionless on-chain `rebalance` crank |
-| `dboures/mango-blender-ui` | CRA `4.0.3`, React `17`, MUI v4+v5, legacy wallet-adapter `0.7–0.13`, `@project-serum/anchor 0.20.1` | Dark-indigo (`#141026` / `#2A2440`) + amber (`#FF9C24`) single-page pool creator, table, & buy/redeem modal | Hides pools until wallet connects, zero charts/TVL/NAV/APY/delta/health telemetry, `NaN` share % at 0 supply, commented-out `predictWithdraw`, unfinished white modal, dead Mango/Serum RPC links, no Wallet Standard | Vite `6.1` + React `18.3` + `@wallet-standard/app` (Solflare/Phantom auto-discovery) + `lightweight-charts 5` + `lucide-react`, full read-only + devnet/localnet + live simulation modes |
+| `dboures/mango-blender-ui` | CRA `4.0.3`, React `17`, MUI v4+v5, legacy wallet-adapter `0.7–0.13`, `@project-serum/anchor 0.20.1` | Dark-indigo (`#141026` / `#2A2440`) + amber (`#FF9C24`) single-page pool creator, table, & buy/redeem modal | Hides pools until wallet connects, zero charts/TVL/NAV/APY/delta/health telemetry, `NaN` share % at 0 supply, commented-out `predictWithdraw`, unfinished white modal, dead Mango/Serum RPC links, no Wallet Standard | Vite `6.1` + React `18.3` + `@wallet-standard/app` (Solflare/Phantom auto-discovery) + `lightweight-charts 5` + `lucide-react`, full read-only + mainnet/localnet + live simulation modes |
 | SPL `binary-oracle-pair` | Native `solana-program 2.1`, `spl-token 7.0`, Borsh (`Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk`) | 1:1 collateralized split/merge mints (`1 Deposit <-> 1 PASS + 1 FAIL`) with slot-gated oracle `Decide` (`Undecided`/`Pass`/`Fail`) | **Critical drain bug** in `Undecided` withdraw (burns `min(amt, pass, fail)` PASS but full `amt` FAIL & pays full `amt` collateral!), missing `deposit_account`/mint/owner checks, missing `mint_end_slot < decide_end_slot` check, `slot == mint_end_slot` deposit/decide race, hardcoded `spl_token::id()` | `blender_binary` Split/Merge/Oracle-Pair primitive (Token-2022 PDA mints, exact symmetric pair burn, strict slot separation, on-chain oracle settlement for **Funding-Regime `FUNDING_POS`/`FUNDING_NEG`** pairs) |
 | SPL `binary-option` | Native `solana-program 2.1`, `spl-token 7.0`, Borsh (`betw959P4WToez4DkuXwNsJszqbpe3HuY56AcG5yevx`) | Matched P2P LONG/SHORT wager (`buy_price + sell_price == 10^decimals`), 4-quadrant inventory netting `Trade`, `Settle`, pro-rata `Collect` | **Critical underflow panic** in Case 2 `else` (`n - n_b - n_s` instead of `n_b + n_s - n`), `collect` ix/processor account-index mismatch, missing program-owner check, `spl_approve` delegate burn breaks secondary transfers, unchecked `u64` muls, `decimals > 19` overflow, retained freeze authority | `blender_binary` Matched-Trade & Claim primitive (`u128` checked math, fixed Case 2 netting, owner-signed/CPI-composable `redeem` without delegate hacks, oracle-gated settlement for **CLMM Range / IL `IN_RANGE`/`OUT_OF_RANGE`** hedges) |
 
@@ -78,7 +78,7 @@ pub struct Pool {
 ## 3. Prior Art 2: `dboures/mango-blender-ui`
 
 ### 3.1 Stack, Palette & Component Map
-- **Original Stack**: Create React App (`react-scripts 4.0.3`), React `17.0.2`, mixed MUI v4 (`@material-ui/core 4.12.3`) + MUI v5 (`@mui/material 5.5.1`), `@solana/wallet-adapter-*` (`0.6–0.13`, hardcoded Phantom/Solflare/Slope/Torus/Ledger/Sollet — no Wallet Standard), `@project-serum/anchor 0.20.1`, `@blockworks-foundation/mango-client 3.3.20`, `@solana/web3.js 1.30.2`.
+- **Original Stack**: Create React App (`react-scripts 4.0.3`), React `17.0.2`, mixed MUI v4 (`@material-ui/core 4.12.3`) + MUI v5 (`@mui/material 5.5.1`), `@solana/wallet-adapter-*` (`0.6–0.13`, hardcoded Phantom/Solflare/Slope/Torus/Ledger/Sollet - no Wallet Standard), `@project-serum/anchor 0.20.1`, `@blockworks-foundation/mango-client 3.3.20`, `@solana/web3.js 1.30.2`.
 - **Visual Heritage & Color Tokens (`App.js`, `Home.tsx`, `Pools.tsx`)**:
   - Canvas background: `#141026` (deep midnight indigo)
   - Header / AppBar surface: `#1D1832`
@@ -87,15 +87,15 @@ pub struct Pool {
   - Mango-amber accent / links: `#FF9C24`
   - Contrast text: `#FFFFFF` (note: `TransactModal` was left as an unstyled white box `#FFFFFF` with `2px solid #000`).
 - **Component & Service Inventory**:
-  - `Header.tsx`: Title (`Mango Blender (Devnet)`), raw base58 pubkey, `WalletMultiButton` / `WalletDisconnectButton`.
-  - `Home.tsx`: "Create New Pool" card (single `Pool Name` input — no strategy, asset, or risk params) + `<Pools />`. Renders only `"Please Connect Wallet"` when disconnected.
+  - `Header.tsx`: Title (`Mango Blender (Legacy)`), raw base58 pubkey, `WalletMultiButton` / `WalletDisconnectButton`.
+  - `Home.tsx`: "Create New Pool" card (single `Pool Name` input - no strategy, asset, or risk params) + `<Pools />`. Renders only `"Please Connect Wallet"` when disconnected.
   - `Pools.tsx`: Table listing `Pool Name`, `Pool Key`, `Admin Key`, external Mango account link, `Buy Into Pool` modal trigger, `Redeem` modal trigger, `Ownership Share (%)`, and manual `Refresh Pools` button. (`Current Value` column commented out.)
   - `TransactModal.tsx`: Single numeric `USDC Amount` input for buy/redeem (`predictWithdraw` validation commented out; no slippage, share estimate, or max button).
   - `services/`: `service.pool.ts` (`createPool`, `fetchPools` via `program.account.pool.all()`), `service.transact.ts` (`buyIntoPool`, `redeemFromPool` auto-creating ATAs), `service.balance.ts` (`loadQuoteBalance`, `loadIouBalance`), `service.stats.ts` (`calculatePoolShare`: divides by `supply / 1e6`, producing `NaN` when `supply == 0`).
 
 ### 3.2 Modernization Requirements for BlenderVaults UI
 - Replace CRA/MUI/legacy wallet-adapter with **Vite `6.1` + React `18.3` + TypeScript `5.7` + `@wallet-standard/app` (Solflare/Phantom/Backpack auto-discovery) + `lightweight-charts 5.3` + `lucide-react`**.
-- **Always-on Read-Only & Live Simulation Mode**: Render full vault telemetry, strategy breakdown, live NAV/APY/funding/delta/LP-range charts, and binary hedge markets immediately even before wallet connection, with clean toggle between **Live Devnet/Localnet RPC** and **Interactive Quant Simulator**.
+- **Always-on Read-Only & Live Simulation Mode**: Render full vault telemetry, strategy breakdown, live NAV/APY/funding/delta/LP-range charts, and binary hedge markets immediately even before wallet connection, with clean toggle between **Live Mainnet/Localnet RPC** and **Interactive Quant Simulator**.
 - **Complete Vault & Binary UX**:
   - Vault overview cards & detail views for `CashAndCarry` (spot + short perp, funding APR, basis spread, health factor) and `DeltaNeutralLp` (tokenized leveraged short + CPMM/CLMM LP split $f_{\text{LP}} / f_{\text{perp}}$, live net delta $\Delta$, $[P_a, P_b]$ range visualizer, one-click permissionless **Rebalance Crank** button).
   - Deposit/Withdraw drawers with live share/quote previews, `MAX` buttons, slippage tolerance (`min_shares_out` / `min_quote_out`), and Token-2022 badge clarity.
@@ -204,7 +204,7 @@ Let $n = \text{size}$, $n_b = \text{buyer's existing SHORT balance}$, $n_s = \te
    When $n_b < n < n_b + n_s$ (e.g., $n_b = 6, n_s = 6, n = 10$), `n - n_b - n_s` panics on unsigned underflow. **Fix**: `binary_option.decrement_supply((n_b + n_s) - n)?;`.
 2. **`Collect` Instruction vs Processor Account-Index Mismatch**: `instruction::collect` puts `fee_payer_account` at index 9 and `spl_token` at index 10, whereas `process_collect` reads index 9 as `token_program_info` (`processor.rs:637`).
 3. **Missing State Owner Check**: `process_trade`, `process_settle`, and `process_collect` never call `assert_owned_by(binary_option_account_info, program_id)`.
-4. **Delegate-Burn Hack Breaks Secondary Composability**: `Trade` uses `spl_approve` to give the PDA burn delegation so `Collect` can run without `collector` signing. Anyone receiving LONG/SHORT tokens via standard transfer, DEX swap, or vault custody has NO delegate approval, causing `Collect` to fail! **Fix**: Require `collector` (holder or vault PDA via CPI) to sign `redeem(amount)` and burn directly — making LONG/SHORT tokens 100% composable Token-2022 assets.
+4. **Delegate-Burn Hack Breaks Secondary Composability**: `Trade` uses `spl_approve` to give the PDA burn delegation so `Collect` can run without `collector` signing. Anyone receiving LONG/SHORT tokens via standard transfer, DEX swap, or vault custody has NO delegate approval, causing `Collect` to fail! **Fix**: Require `collector` (holder or vault PDA via CPI) to sign `redeem(amount)` and burn directly - making LONG/SHORT tokens 100% composable Token-2022 assets.
 5. **Unchecked `u64` Arithmetic & `decimals` Overflow**: `n * buy_price`, `(n - n_b) * buy_price` use raw `*` (unchecked!), `reward.checked_mul(escrow_account.amount)` overflows `u64` for large pools, and `u64::pow(10, decimals as u32)` panics if `decimals > 19` (`decimals` unvalidated in init). **Fix**: Bound `decimals <= 9` (or explicit `unit_collateral: u64 > 0`), do all price/payout products in `u128` checked math, and guard `size > 0`.
 6. **Init Authority Bug & Retained Freeze Authority**: `spl_mint_initialize` sets `mint_authority = freeze_authority = mint_authority_info` (never revoking freeze authority!), then `spl_set_authority` signs with `update_authority_info` (fails unless `mint_authority == update_authority`). **Fix**: Create PDA-seeded Token-2022 mints directly owned by the market PDA with `freeze_authority = None`.
 
@@ -217,7 +217,7 @@ Rather than maintaining two incompatible, buggy SPL programs, BlenderVaults coal
 1. **Oracle-Pair Split/Merge Path** (upgraded `binary-oracle-pair`):
    - `split_mint(pairs)`: Deposits `pairs * unit_collateral`, mints `pairs` YES/PASS + `pairs` NO/FAIL.
    - `merge_burn(pairs)`: Burns `pairs` YES/PASS + `pairs` NO/FAIL (exact symmetric amount!), returns `pairs * unit_collateral` (allowed any time before `mint_end_slot`, or after `decide_end_slot` if `Undecided`).
-   - `settle_from_oracle` / `decide`: Reads on-chain oracle state (e.g., `blender_venue` cumulative funding index or spot/TWAP price vs `[P_a, P_b]`) deterministically inside `[mint_end_slot, decide_end_slot]` — eliminating trusted EOA decider rug risk!
+   - `settle_from_oracle` / `decide`: Reads on-chain oracle state (e.g., `blender_venue` cumulative funding index or spot/TWAP price vs `[P_a, P_b]`) deterministically inside `[mint_end_slot, decide_end_slot]` - eliminating trusted EOA decider rug risk!
 2. **Matched-Trade Netting Path** (upgraded `binary-option`):
    - `trade_binary(size, buy_price, sell_price)` with `buy_price + sell_price == unit_collateral`, fixed 4-quadrant netting (`(n_b + n_s) - n` in Case 2), `u128` checked math, and zero delegate-approval hacks.
    - `redeem_settled(amount)`: Holder-signed (or Vault-PDA CPI-signed) burn of winning tokens for exact `amount * unit_collateral` (or pro-rata floor if any fee/rounding).
@@ -239,7 +239,7 @@ Rather than maintaining two incompatible, buggy SPL programs, BlenderVaults coal
 | Tool | Verified Version | Notes |
 |---|---|---|
 | `anchor-cli` | `1.0.2` | Workspace `Anchor.toml` pins `anchor_version = "1.0.2"` |
-| `solana-cli` / `cargo-build-sbf` | `3.1.10` (Agave) | Default bundled tools = `v1.52` (`rustc 1.89.0-dev`) — **DO NOT USE DEFAULT!** |
+| `solana-cli` / `cargo-build-sbf` | `3.1.10` (Agave) | Default bundled tools = `v1.52` (`rustc 1.89.0-dev`) - **DO NOT USE DEFAULT!** |
 | SBF Platform Tools (REQUIRED) | **`--tools-version v1.57`** | Ships `rustc 1.95.0-sbpf-solana-v1.57` required by `anchor-lang =2.0.0-rc.4` (`rust-version = "1.95.0"`). Note: `~/.cache/solana/v1.57/platform-tools` is currently empty and will auto-download on first `cargo build-sbf --tools-version v1.57` invocation. |
 | `rustc` / `cargo` (host) | `1.98.1` | Compiles workspace & LiteSVM tests natively |
 | `node` / `bun` / `pnpm` | `v26.10.0` / `1.4.5` / `9.15.9` | Use `bun` or `pnpm` for SDK, keeper, and Vite frontend |
@@ -248,7 +248,7 @@ Rather than maintaining two incompatible, buggy SPL programs, BlenderVaults coal
 > ```bash
 > cargo build-sbf --tools-version v1.57 --manifest-path programs/<prog>/Cargo.toml
 > ```
-> **NEVER** run bare `cargo build-sbf` without `--tools-version v1.57` — it resets platform-tools to `v1.52` (`rustc 1.89.0-dev`) and breaks Anchor v2 compilation with MSRV errors!
+> **NEVER** run bare `cargo build-sbf` without `--tools-version v1.57` - it resets platform-tools to `v1.52` (`rustc 1.89.0-dev`) and breaks Anchor v2 compilation with MSRV errors!
 
 ### 7.2 Verified Workspace `Cargo.toml` Pins (Verified on Local Anchor v2 + LiteSVM Toolchain)
 ```toml
@@ -267,7 +267,7 @@ edition = "2021"
 license = "Apache-2.0"
 
 [workspace.dependencies]
-# Anchor v2 (Pinocchio-backed, published on crates.io — verified zero-warning builds on this machine)
+# Anchor v2 (Pinocchio-backed, published on crates.io - verified zero-warning builds on this machine)
 anchor-lang = { version = "=2.0.0-rc.4", default-features = false, features = ["alloc", "guardrails"] }
 anchor-spl = { version = "=2.0.0-rc.4", default-features = false, features = ["guardrails"] }
 
@@ -280,7 +280,7 @@ bytemuck = { version = "1", features = ["derive"] }
 solana-program-error = "3.0.1"
 solana-address = { version = "2.7.0", features = ["bytemuck", "syscalls", "curve25519", "wincode"] }
 
-# Host-side SBF testing (Agave v4.3 LiteSVM 0.18 — natively bundles spl_token 3.5 & spl_token_2022 11.0!)
+# Host-side SBF testing (Agave v4.3 LiteSVM 0.18 - natively bundles spl_token 3.5 & spl_token_2022 11.0!)
 litesvm = "0.18.0"
 solana-fee = "~4.3.0"
 solana-account = "4.5.0"
@@ -398,8 +398,8 @@ wallet = "~/.config/solana/id.json"
 2. **No `<'info>` lifetimes**: `#[derive(Accounts)] pub struct Foo { ... }`, handlers take `ctx: &mut Context<Foo>`. Use `#[discrim = N]` for compact 1-byte discriminators (ideal for zero-overhead TS/keeper encoding & CPIs).
 3. **`Address` instead of `Pubkey`**: Use `anchor_lang::address!("...")` and `anchor_lang::address_eq(&a, &b)`. Wrapper accessors: `.address()` on `Signer`/`UncheckedAccount`/`Interface`, `.account().address()` on `Account<T>`/`InterfaceAccount<T>`.
 4. **`#[account]` is zero-copy `bytemuck::Pod` by default**: Every `#[account]` struct MUST have zero implicit padding bytes (add explicit `pub _pad: [u8; N]`; store `u128`/`i128` as `[u64; 2]` or aligned fields so alignment stays `<= 8`). `#[account(init, payer = payer, seeds = [...], bump)]` auto-sizes `8 + size_of::<T>()`.
-5. **CRITICAL `emit!` Gotcha**: In `anchor-lang 2.0.0-rc.4`, 1-arg `emit!(MyEvent { ... })` ONLY auto-computes stack buffer size when every `Address` field uses a **qualified path** (`anchor_lang::prelude::Address`, `solana_address::Address`, or `[u8; 32]`) — NOT bare `Address`. Otherwise pass explicit buffer `&mut anchor_lang::FixedVec::<u8, 256>::new()`.
+5. **CRITICAL `emit!` Gotcha**: In `anchor-lang 2.0.0-rc.4`, 1-arg `emit!(MyEvent { ... })` ONLY auto-computes stack buffer size when every `Address` field uses a **qualified path** (`anchor_lang::prelude::Address`, `solana_address::Address`, or `[u8; 32]`) - NOT bare `Address`. Otherwise pass explicit buffer `&mut anchor_lang::FixedVec::<u8, 256>::new()`.
 6. **Token & Cross-Program CPIs**:
-   - Use `anchor_spl::token::TokenCpiExt` (`transfer_checked`, `mint_to`, `burn`, `sync_native`) on `Interface<TokenInterface>` — works seamlessly for BOTH SPL Token and Token-2022.
+   - Use `anchor_spl::token::TokenCpiExt` (`transfer_checked`, `mint_to`, `burn`, `sync_native`) on `Interface<TokenInterface>` - works seamlessly for BOTH SPL Token and Token-2022.
    - For raw cross-program CPIs (e.g., `blender_vaults -> blender_venue` or `blender_vaults -> blender_binary`), use `pinocchio::cpi::invoke_signed_with_bounds::<N, _>` with `wrapper.account()`, and load raw CPI target accounts as `UncheckedAccount` (or call `.reload()` on `InterfaceAccount` / use `anchor_lang::cpi::unchecked_invoke_signed_fixed`) to avoid `AccountBorrowFailed`.
 7. **LiteSVM `0.18` Testing**: `litesvm::LiteSVM::new()` natively ships `spl_token-3.5.0.so` and `spl_token_2022-11.0.0.so`. Load compiled `.so` artifacts from `target/deploy/<prog>.so` via `svm.add_program(pid, &bytes)` and assert exact `compute_units_consumed`, account bytes (`bytemuck::from_bytes(&acc.data[8..])`), `Program data:` logs, and `Custom(6000+)` error codes.

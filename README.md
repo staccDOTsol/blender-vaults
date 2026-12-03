@@ -1,10 +1,10 @@
 # BlenderVaults
 
 > **Contributor Attribution:** Strictly **ANON** (`ANON <anon@blendervaults.xyz>`)  
-> **Target Track:** Solana *Perps & Prediction Markets* Hackathon — **$50K Main Track** (Phoenix · World · Solflare) + **$1K (+ up to $25K Backable) `$PREDICT` `pm-AMM` Spark Bounty**  
+> **Target Track:** Solana *Perps & Prediction Markets* Hackathon - **$50K Main Track** (Phoenix · World · Solflare) + **$1K (+ up to $25K Backable) `$PREDICT` `pm-AMM` Spark Bounty**  
 > **Core Stack:** Anchor v2 (`anchor-lang = "=2.0.0-rc.4"`, `anchor-spl = "=2.0.0-rc.4"`, `pinocchio = "0.11"`), Solana Agave `3.1.10` (`--tools-version v1.57`), Token-2022, LiteSVM `0.18.0`, Lean `4.36.0` + `aeyakovenko/lean-svm` (`--certify` sBPF v3), Vite `6.1` + React `18.3` + Wallet Standard (Solflare-first) + `@solana/actions` Blinks.
 
-**BlenderVaults** coalesces and modernizes four foundational Solana DeFi primitives — `dboures/mango-blender`, `dboures/mango-blender-ui`, SPL `binary-oracle-pair`, and SPL `binary-option` — into one **100% permissionless (any SPL / Token-2022 mint pair)**, machine-checked Anchor v2 + Token-2022 + Lean-SVM protocol that mechanically unifies **Perpetuals**, **Lending Banks**, and **Prediction Markets**:
+**BlenderVaults** coalesces and modernizes four foundational Solana DeFi primitives - `dboures/mango-blender`, `dboures/mango-blender-ui`, SPL `binary-oracle-pair`, and SPL `binary-option` - into one **100% permissionless (any SPL / Token-2022 mint pair)**, machine-checked Anchor v2 + Token-2022 + Lean-SVM protocol that mechanically unifies **Perpetuals**, **Lending Banks**, and **Prediction Markets**:
 
 1. **Bidirectional Cash-and-Carry Funding Arbitrage (`CashAndCarry` & `ReverseCashAndCarry`)**: Pairs spot base collateral with an opposing $L\times$ short perp ($f_{\text{spot}} = \frac{L}{L+1}$, $f_{\text{perp}} = \frac{1}{L+1}$) on positive funding, or borrowed base + levered long perp (`bLONG-Lx`) on negative funding (`AutoFlipBidirectional`), guarded by permissionless `crank_rebalance` and **`FUNDING_NEG` Binary Hedges**.
 2. **Delta-Neutral Tokenized Leveraged Short (`bSHORT-Lx`) & Long (`bLONG-Lx`) × AMM LP (`DeltaNeutralLp` & `HybridBorrowLpGamma`)**: Issues standalone composable Token-2022 **Tokenized Leveraged Perp** receipts (`bSHORT-Lx` & `bLONG-Lx`) paired atomically against simultaneous **CPMM ($w_b = 0.5$) or CLMM ($w_b(P) \in [0,1]$)** LP using the exact master split:
@@ -19,11 +19,11 @@
 
 ```mermaid
 flowchart LR
-    U["User / Solflare Wallet / Blinks<br/>/deposit /short /long /hedge"] -->|Any SPL / Token-2022 Mint| V["blender_vaults<br/>bVAULT + bSHORT-Lx + bLONG-Lx<br/>AQeDeG...Dw86"]
+    U["User / Solflare Wallet / Blinks<br/>/deposit /short /long /hedge"] -->|Any SPL / Token-2022 Mint| V["blender_vaults<br/>bVAULT + bSHORT-Lx + bLONG-Lx<br/>8gyrzc...8XXQ"]
     K["Permissionless Keeper<br/>+ Jito Bundle Tip"] -->|crank_rebalance| V
-    V -->|Zero-Copy Pinocchio CPI<br/>Perp / Spot / CPMM & CLMM LP / Banks| VN["blender_venue<br/>Perp + AMM + Permissionless Banks<br/>B4XVbb...DQw"]
+    V -->|Zero-Copy Pinocchio CPI<br/>Perp / Spot / CPMM & CLMM LP / Banks| VN["blender_venue<br/>Perp + AMM + Permissionless Banks<br/>9ENg28...43k7"]
     V -->|Eco-Wide Wire Adapters| EXT["Phoenix Perps · Marginfi v2 / p0<br/>Kamino v2 · Jupiter Lend v2 · DefiTuna<br/>Loopscale · Orca · Raydium · Pacifica"]
-    V -->|Binary Hedge CPI<br/>FUNDING_NEG / OUT_OF_RANGE| B["blender_binary<br/>Split/Merge + 4-Quad Netting<br/>+ Gaussian pm-AMM<br/>B4st1Z...MWK"]
+    V -->|Binary Hedge CPI<br/>FUNDING_NEG / OUT_OF_RANGE| B["blender_binary<br/>Split/Merge + 4-Quad Netting<br/>+ Gaussian pm-AMM<br/>55U6wi...Kwen"]
     B -->|CPI / SDK Route| P["$PREDICT pm-AMM<br/>EvWE8L...75yV"]
     VN -.->|Permissionless Oracle Read| B
     L["Lean 4.36.0 + lean-svm<br/>38 Catalog / 340 Kernel Theorems<br/>0 sorry"] -->|math-vectors.json<br/>32/32 Bit-Exact Parity| M["crates/blender-math (#![no_std])<br/>+ packages/sdk BigInt Mirror"]
@@ -31,14 +31,28 @@ flowchart LR
     L -->|proof-manifest.json| UI["7-View Quant Terminal<br/>Instant Sim + Proof Explorer"]
 ```
 
-### Canonical Program IDs
+### Live Solana Mainnet Programs
 
-| Program | Canonical Address | Runtime / Language |
-|---|---|---|
-| `blender_vaults` | `AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86` | Anchor v2 (`=2.0.0-rc.4`) + Pinocchio `#![no_std]` |
-| `blender_binary` | `B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK` | Anchor v2 (`=2.0.0-rc.4`) + Pinocchio `#![no_std]` |
-| `blender_venue` | `B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw` | Anchor v2 (`=2.0.0-rc.4`) + Pinocchio `#![no_std]` |
-| `blender_kernel` | `2sLAGcn8JnD3gvkQUbcAw3JrjGUgfhXuJkgR9BzALxvS` | Certified `aeyakovenko/lean-svm` sBPF v3 ELF64 |
+| Program | Solana Mainnet Program ID | Deploy Tx Signature | Runtime / Language |
+|---|---|---|---|
+| `blender_vaults` | [`8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ`](https://solscan.io/account/8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ) | [`3kB6XN9dndQ9jMKUxGJVpKQhWcfQzVHZVN5rsgpXtWdghWQENnNLwCxyo6szYBwUtDWEWUjVQfD3AA2BJAvyEaXo`](https://solscan.io/tx/3kB6XN9dndQ9jMKUxGJVpKQhWcfQzVHZVN5rsgpXtWdghWQENnNLwCxyo6szYBwUtDWEWUjVQfD3AA2BJAvyEaXo) | Anchor v2 (`=2.0.0-rc.4`) + Pinocchio `#![no_std]` |
+| `blender_venue` | [`9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7`](https://solscan.io/account/9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7) | [`2kxnCqVNA3atq8MUuei4Uwf9TP3HTB84GC4Vhxg2fDyFGhcJHTYshpTkU7F5qpRJHajVsmeMZx9QRphHaunFvGvf`](https://solscan.io/tx/2kxnCqVNA3atq8MUuei4Uwf9TP3HTB84GC4Vhxg2fDyFGhcJHTYshpTkU7F5qpRJHajVsmeMZx9QRphHaunFvGvf) | Anchor v2 (`=2.0.0-rc.4`) + Pinocchio `#![no_std]` |
+| `blender_binary` | [`55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen`](https://solscan.io/account/55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen) | [`2cnCAi7HYoLycNwgHwakvtgWGXXM6tbbA8k5ccpGVyAMktD3UiWuqwvfzFKvTpofWQduUauWB8QJjQ87v4bLpu4A`](https://solscan.io/tx/2cnCAi7HYoLycNwgHwakvtgWGXXM6tbbA8k5ccpGVyAMktD3UiWuqwvfzFKvTpofWQduUauWB8QJjQ87v4bLpu4A) | Anchor v2 (`=2.0.0-rc.4`) + Pinocchio `#![no_std]` |
+| `blender_kernel` | `2sLAGcn8JnD3gvkQUbcAw3JrjGUgfhXuJkgR9BzALxvS` | Certified local artifact (`3,200 B`) | Certified `aeyakovenko/lean-svm` sBPF v3 ELF64 |
+
+### Live Initialized Mainnet Accounts (`toroSOL` / `USDC`)
+
+Base mint: `toroSOL` (`Gmd2K22WVRjhMH7eFfAWNa2y782zKSgHcgd8Gd457Mzt`, Token-2022 with 200 bps `TransferFeeConfig`) | Quote mint: `USDC` (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, SPL Token).
+
+| Account | Mainnet PDA | Owner Program | Init Tx Signature |
+|---|---|---|---|
+| `VenueMarket` (`toroSOL/USDC` CLMM + Perp) | [`FwX2X3iFyk41A6PwQAYnBfMCf313j4YbptgWWUbiyERi`](https://solscan.io/account/FwX2X3iFyk41A6PwQAYnBfMCf313j4YbptgWWUbiyERi) | `blender_venue` (`9ENg28...43k7`) | [`DW9xfrhemeB7v5uRQLe7BHikayzHAzMp6pj5B9pkiF2kZp6HucxhyCMTq5G79ZfQhFQRWzcQ7kg59tF4trqqT9t`](https://solscan.io/tx/DW9xfrhemeB7v5uRQLe7BHikayzHAzMp6pj5B9pkiF2kZp6HucxhyCMTq5G79ZfQhFQRWzcQ7kg59tF4trqqT9t) |
+| `VenueBank` (`toroSOL` T22 Lending Bank) | [`DeNZ5P3ohEDJ4YjRKEMfTPYtDLVVF2BSyLrAYGQu3xuh`](https://solscan.io/account/DeNZ5P3ohEDJ4YjRKEMfTPYtDLVVF2BSyLrAYGQu3xuh) | `blender_venue` (`9ENg28...43k7`) | [`3J6NhQak32Ft7PsYzVYryw72gU3pM6A4kw7VpKv6ReTSeSu8diZSB25mmNYAZye8oCzQoeQLVaasALBXfMt2haPt`](https://solscan.io/tx/3J6NhQak32Ft7PsYzVYryw72gU3pM6A4kw7VpKv6ReTSeSu8diZSB25mmNYAZye8oCzQoeQLVaasALBXfMt2haPt) |
+| `ShortPool` (`bSHORT-3x` `toroSOL/USDC`, id=1) | [`GnsbrqxuWD2bgAow7DYxJAdnbEBFANmt2jjKBK7zWDJP`](https://solscan.io/account/GnsbrqxuWD2bgAow7DYxJAdnbEBFANmt2jjKBK7zWDJP) | `blender_vaults` (`8gyrzc...8XXQ`) | [`4vfN9RQCHSCLtcX9ZhLw4fwiuMR5BeL6bvT5UsKGBrY53vmwF2aWDZ7p5grKpXNKU39Ysx71KnnMbosZocytJQ1q`](https://solscan.io/tx/4vfN9RQCHSCLtcX9ZhLw4fwiuMR5BeL6bvT5UsKGBrY53vmwF2aWDZ7p5grKpXNKU39Ysx71KnnMbosZocytJQ1q) |
+| `BinaryMarket` (`FundingRegime` Gaussian `pm-AMM`, id=1) | [`HnmDxSe9Bmn1cw6LkEhPa46w3avycMMVxjRVjLqCsdDJ`](https://solscan.io/account/HnmDxSe9Bmn1cw6LkEhPa46w3avycMMVxjRVjLqCsdDJ) | `blender_binary` (`55U6wi...Kwen`) | [`2JSLHMM4dXCyn9xz5bpuVMhB6ReZTFMGFz1VzuE8Y3Eg43rPj4XqCQidnKRXDY7tfpZhZcSYf1hHqQrmnTMGKFyf`](https://solscan.io/tx/2JSLHMM4dXCyn9xz5bpuVMhB6ReZTFMGFz1VzuE8Y3Eg43rPj4XqCQidnKRXDY7tfpZhZcSYf1hHqQrmnTMGKFyf) |
+| `BlenderVault` (`toroSOL/USDC` DN CLMM LP x 3x Short, id=1) | [`DjZvjPiaZKgmfmgZoypAME6xJKPware2RTb1d62bxFon`](https://solscan.io/account/DjZvjPiaZKgmfmgZoypAME6xJKPware2RTb1d62bxFon) | `blender_vaults` (`8gyrzc...8XXQ`) | [`Pf8tTabWNFV5edp7Da5a7KTijgvhVFQeh8aRZVD6u3d6n5x7KYzzppWtigxAdxT1NX7XKv1XTKL52k2SWizSkPp`](https://solscan.io/tx/Pf8tTabWNFV5edp7Da5a7KTijgvhVFQeh8aRZVD6u3d6n5x7KYzzppWtigxAdxT1NX7XKv1XTKL52k2SWizSkPp) |
+
+Derived Token-2022 share & outcome mints: `bVAULT` share mint `6gVze9WAr9e5qY8NQ2eZdw2BiGvLN7h3dFgJR7ZezkL6`, `bSHORT-3x` receipt mint `85uVh4QS9aC3vwhbTaXE8K36QKaV64CRQctzkarysRTe`, `PASS` mint `2avHXujwvH1kTCnBddGEJFSpVC6zNZW6XPaYu8JyGFzh`, `FAIL` mint `9MMAxrt4x3qmubioJU9eboSDb1gdvJMKBmtj2z64miqX`.
 
 ---
 
@@ -46,7 +60,7 @@ flowchart LR
 
 | ID | Capability | Primary Implementation | Verified Status |
 |---|---|---|---|
-| **W1** | Native `$PREDICT` `pm-AMM` Gaussian-LVR routing (`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`) | `crates/blender-math/src/pm_amm.rs`, `programs/blender-binary`, `packages/sdk/src/adapters/predict.ts`, `scripts/devnet-demo.sh` | **PASS** (Devnet live-probed executable + T22 USDG + LiteSVM Gaussian `pm-AMM` swaps) |
+| **W1** | Native `$PREDICT` `pm-AMM` Gaussian-LVR routing (`EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV`) | `crates/blender-math/src/pm_amm.rs`, `programs/blender-binary`, `packages/sdk/src/adapters/predict.ts`, `scripts/mainnet-demo.sh` | **PASS** (Mainnet executable + T22 USDG + LiteSVM Gaussian `pm-AMM` swaps) |
 | **W2** | Lean `4.36.0` + `lean-svm` Certified sBPF v3 Proof Suite (0 `sorry`) + In-App Proof Explorer | `formal/BlenderFormal/*.lean`, `formal/AuditMain.lean`, `app/src/components/ProofExplorer.tsx` | **PASS** (`38/38` catalog / `340` kernel theorems, `0 sorry`, `3,200 B` reproducible ELF) |
 | **W3** | Phoenix Perpetuals (`phoenix-rise`) Zero-Copy CPI Adapter + Flight Builder Codes + Hawkeye Margin Preview | `programs/blender-vaults/src/adapters/phoenix.rs`, `packages/sdk/src/adapters/phoenix.ts`, `app/src/components/QuantLab.tsx` | **PASS** (Zero-copy decoder + SDK tests + UI Hawkeye gauge) |
 | **W4** | Solflare-First Wallet Standard + Native `@solana/actions` Blinks (`/api/actions/{deposit,short,long,hedge}`) | `packages/actions/**`, `app/src/wallet/walletStandard.ts`, `app/src/components/BlinksHub.tsx` | **PASS** (`6/6` Blinks v2.2 HTTP/CORS/tx tests + UI Blinks Hub) |
@@ -60,7 +74,7 @@ flowchart LR
 | **W12** | Anchor v2 (`=2.0.0-rc.4` + Pinocchio `#![no_std]` zero-copy Pod) + LiteSVM `0.18` CU & `.so` Benchmarks | `programs/**`, `tests/**`, `scripts/verify-all.sh` | **PASS** (`0` warnings, `764,528 B` total 3 programs, `11/11` LiteSVM suites) |
 | **W13** | Zero-Wallet Instant Interactive 7-View Quant Terminal + Permissionless Any-Mint Launcher + 1-Click RPC Switch | `app/src/sim/quantEngine.ts`, `app/src/components/EcoRouter.tsx`, `app/src/App.tsx` | **PASS** (Headless Chrome CDP verified all 7 views at `1440x900`, `0` console errors) |
 | **W14** | Strict ANON OpSec + Automated PII Lint Gate + Reproducible Checksums | `scripts/check-anon-pii.sh`, `Cargo.toml`, `package.json` | **PASS** (`146` repo files audited: `0` PII / path / email leaks) |
-| **W15** | OrbitFlare / Helius Staked RPC Support + Permissionless Lending Banks (`VenueBank` + Marginfi v2 / Project 0 `p0`) + Devnet Seeder | `programs/blender-venue` (`ix 13..18`), `packages/sdk/src/adapters/eco-router.ts`, `scripts/devnet-demo.sh` | **PASS** (LiteSVM `VenueBank` lifecycle + `devnet-demo.sh --dry-run` 11-step plan) |
+| **W15** | OrbitFlare / Helius Staked RPC Support + Permissionless Lending Banks (`VenueBank` + Marginfi v2 / Project 0 `p0`) + Mainnet Seeder | `programs/blender-venue` (`ix 13..18`), `packages/sdk/src/adapters/eco-router.ts`, `scripts/mainnet-demo.sh` | **PASS** (LiteSVM `VenueBank` lifecycle + `mainnet-demo.sh --dry-run` 11-step plan) |
 
 ---
 
@@ -72,9 +86,9 @@ All artifacts and Compute Unit measurements below were recorded directly from `.
 
 | Artifact | Program ID | Size (bytes) | SHA-256 | Toolchain |
 |---|---|---:|---|---|
-| `target/deploy/blender_venue.so` | `B4XVbbeyZD1x6WS7ZBLH68uFySYDsa94TRtJFr3UnDQw` | `239,768` | `30a663525c238770926ee1153700b427780017d4eccee6327436deafd636c25d` | `cargo build-sbf --tools-version v1.57` (0 warnings) |
-| `target/deploy/blender_binary.so` | `B4st1ZkyyT3M8Zzrk3txBuVUgbxR8qn7Gx6oQgFHDMWK` | `219,456` | `c62513347087b3a82b399a6904b68e5d38143b2a0982e9042ca29df066dfa0da` | `cargo build-sbf --tools-version v1.57` (0 warnings) |
-| `target/deploy/blender_vaults.so` | `AQeDeGx8Q6q8UBNXT5KjN88DTxHUb3Ema7UxMD4KDw86` | `305,304` | `725960163629491cfe500fd889c7c86033b34901575cc8cebbf89e975e40ee8a` | `cargo build-sbf --tools-version v1.57` (0 warnings) |
+| `target/deploy/blender_venue.so` | `9ENg28pf5XrzQb9syLZyb9VWmUT4widnNyR3aaCN43k7` | `239,768` | `fd7b9ede1d8f7ad035c925457d6d43510c0179d9f9842f735965ea0ccc0ee4b4` | `cargo build-sbf --tools-version v1.57` (0 warnings) |
+| `target/deploy/blender_binary.so` | `55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen` | `219,456` | `29f1af935cb55cf868703c16d11151c6bfce1abaf28220174e97477ec26f83ec` | `cargo build-sbf --tools-version v1.57` (0 warnings) |
+| `target/deploy/blender_vaults.so` | `8gyrzcYivmXj4itFgTTbXbdnusVUQRQ6AyqhQvqo8XXQ` | `305,304` | `e3d7424a21ce491a900881560b4923a1527bb27749921e5ac789316e0b7ccd01` | `cargo build-sbf --tools-version v1.57` (0 warnings) |
 | `formal/artifacts/blender_kernel.cert.so` | `2sLAGcn8JnD3gvkQUbcAw3JrjGUgfhXuJkgR9BzALxvS` | `3,200` | `c282294a659bfaea1c5cfe63760f9086c9f88474de04bdbddbded4fdf555c99a` | `lean-svm --certify` (sBPF v3, bit-for-bit reproducible) |
 
 ### Measured LiteSVM `0.18` Instruction Compute Units (CUs)
@@ -103,7 +117,7 @@ All artifacts and Compute Unit measurements below were recorded directly from `.
 
 ## Formal Verification Summary (Lean `4.36.0` + `aeyakovenko/lean-svm`)
 
-All **38 catalog theorems** (**340 total `BlenderFormal.*` kernel theorems**) compile cleanly under `leanprover/lean4:v4.36.0` with **zero Mathlib**, **0 `sorry`**, **0 `admit`**, **0 `bv_decide`**, **0 `native_decide`**, and **0 custom axioms** — strictly within `[propext, Classical.choice, Quot.sound]` as verified automatically by `lake exe blender-audit` (`Lean.collectAxioms`).
+All **38 catalog theorems** (**340 total `BlenderFormal.*` kernel theorems**) compile cleanly under `leanprover/lean4:v4.36.0` with **zero Mathlib**, **0 `sorry`**, **0 `admit`**, **0 `bv_decide`**, **0 `native_decide`**, and **0 custom axioms** - strictly within `[propext, Classical.choice, Quot.sound]` as verified automatically by `lake exe blender-audit` (`Lean.collectAxioms`).
 
 | Module | Theorems | Scope | Upstream Exploits / Invariants Closed |
 |---|---|---|---|
@@ -127,7 +141,7 @@ All **38 catalog theorems** (**340 total `BlenderFormal.*` kernel theorems**) co
 | `mango-blender` | Unbound `mango_account`/`mango_group` substitution drain | Canonical `venue_program` / `venue_market` / custody vaults stored in zero-copy Pod `BlenderVault` + strict `address_eq` |
 | `mango-blender` | First-depositor donation share-inflation attack & `0`-share mint | ERC-4626 virtual offset (`VIRTUAL_ASSETS = 1`, `VIRTUAL_SHARES = 1000`) + `require!(shares > 0)` (Proved in T16) |
 | `mango-blender` | Margin-locked withdrawal DoS under leverage | Share-denominated `withdraw` performs atomic pro-rata spot/LP + perp/`bSHORT-Lx` unwind in 1 tx |
-| `mango-blender` | Admin/operator rug or pause-withdrawal freeze | Immutable `hard_max_*` ceilings; `set_deposits_paused` pauses **deposits only** — `withdraw` is NEVER pausable (Proved in T27) |
+| `mango-blender` | Admin/operator rug or pause-withdrawal freeze | Immutable `hard_max_*` ceilings; `set_deposits_paused` pauses **deposits only** - `withdraw` is NEVER pausable (Proved in T27) |
 | `mango-blender` | Stale / wide-confidence oracle manipulation | Hard `max_oracle_staleness_secs`, `max_oracle_conf_bps`, and `max_mark_deviation_bps` guards |
 | SPL `binary-oracle-pair` | `Undecided` asymmetric burn drain (`0 PASS + X FAIL` drains `X`) | `merge_burn` strictly burns `pairs` of BOTH `PASS` and `FAIL` (Proved in T20) |
 | SPL `binary-oracle-pair` | `slot == mint_end_slot` deposit/decide frontrun & `mint_end >= decide_end` | Strict `clock.slot < mint_end_slot < decide_end_slot`; `split_mint` requires `< mint_end_slot` (Proved in T21) |
@@ -140,7 +154,7 @@ All **38 catalog theorems** (**340 total `BlenderFormal.*` kernel theorems**) co
 ## One-Command Reproduction Guide
 
 ### Prerequisites
-- Solana CLI `3.1.10+` (`cargo-build-sbf` — scripts pin `--tools-version v1.57`)
+- Solana CLI `3.1.10+` (`cargo-build-sbf` - scripts pin `--tools-version v1.57`)
 - Anchor CLI `1.0.2`, Rust `1.95+` (verified on `rustc 1.98.1`)
 - Lean `4.36.0` (`elan` + `lake`)
 - Node `22+` / `bun` or `pnpm`
@@ -176,7 +190,7 @@ cd app && bun run build
 ./scripts/check-anon-pii.sh
 ```
 
-### Run the Web Quant Terminal, Blinks Server & Devnet `$PREDICT` Seeder
+### Run the Web Quant Terminal, Blinks Server & Mainnet `$PREDICT` Seeder & Initializer
 
 ```bash
 # Interactive 7-view Quant Terminal (works immediately with zero wallet in Simulator mode)
@@ -185,8 +199,11 @@ cd app && bun install && bun run dev
 # Solana Actions & Blinks server (Solflare-native /api/actions/{deposit,short,long,hedge})
 cd packages/actions && bun install && bun run start
 
-# Reproducible Devnet Demo & $PREDICT pm-AMM Traction Runner (OrbitFlare / Helius / Devnet)
-./scripts/devnet-demo.sh --dry-run
+# Inspect or initialize live Solana Mainnet state (toroSOL/USDC across all 3 programs)
+bun run scripts/mainnet-init.ts --dry-run
+
+# Reproducible Mainnet Demo & $PREDICT pm-AMM Traction Runner (OrbitFlare / Helius / Mainnet)
+./scripts/mainnet-demo.sh --dry-run
 ```
 
 ---
@@ -203,11 +220,11 @@ blender-vaults/
 ├── formal/                      # Lean 4.36.0 (38 catalog / 340 kernel zero-sorry theorems) + lean-svm certified sBPF v3 ELF
 ├── packages/
 │   ├── sdk/                     # Zero-copy TypeScript SDK + $PREDICT pm-AMM + Phoenix Rise + Marginfi v2 / Eco-Router
-│   ├── keeper/                  # Permissionless rebalance crank + Jito tips + OrbitFlare/Helius RPC + Devnet Seeder
+│   ├── keeper/                  # Permissionless rebalance crank + Jito tips + OrbitFlare/Helius RPC + Mainnet Seeder
 │   └── actions/                 # @solana/actions v2.2 Solflare-native Blinks server (/deposit, /short, /long, /hedge)
 ├── app/                         # Vite 6.1 + React 18.3 + Wallet Standard 7-view Quant Terminal
 ├── tests/                       # LiteSVM 0.18 multi-program E2E, security regressions, Lean-SVM & vector parity
-├── scripts/                     # build-all.sh, verify-formal.sh, verify-all.sh, check-anon-pii.sh, devnet-demo.sh
+├── scripts/                     # build-all.sh, verify-formal.sh, verify-all.sh, check-anon-pii.sh, mainnet-init.ts, mainnet-demo.sh
 └── docs/                        # architecture.md, formal-verification.md, ecosystem-research.md, prior-art.md, solana-dn-leverage-map.md
 ```
 

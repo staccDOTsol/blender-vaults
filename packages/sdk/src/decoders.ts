@@ -492,11 +492,11 @@ export interface BlenderVaultAccount {
   isDerisked: boolean;
   bump: number;
   shareMintBump: number;
-  /** Repurposed from _pad[0] (offset 794) — zero byte-offset shift! */
+  /** Repurposed from _pad[0] (offset 794) - zero byte-offset shift! */
   borrowVenueKind?: BorrowVenueKind;
-  /** Repurposed from _pad[1] (offset 795) — zero byte-offset shift! */
+  /** Repurposed from _pad[1] (offset 795) - zero byte-offset shift! */
   collateralKind?: CollateralKind;
-  /** Repurposed from _pad[2] (offset 796) — zero byte-offset shift! */
+  /** Repurposed from _pad[2] (offset 796) - zero byte-offset shift! */
   flashVenueKind?: FlashVenueKind;
 }
 
@@ -1172,7 +1172,7 @@ export function encodeBlenderVault(
 }
 
 // ============================================================================
-// 7. BlenderGuardState (blender_kernel.cert.so — 96B raw, no Anchor discr)
+// 7. BlenderGuardState (blender_kernel.cert.so - 96B raw, no Anchor discr)
 // ============================================================================
 
 export function decodeBlenderGuardState(data: Uint8Array): BlenderGuardStateAccount {

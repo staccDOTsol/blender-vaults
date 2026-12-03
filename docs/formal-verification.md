@@ -1,15 +1,15 @@
-# BlenderVaults — Lean 4 & Lean-SVM Formal Verification Architecture
+# BlenderVaults - Lean 4 & Lean-SVM Formal Verification Architecture
 
 > **Contributor Attribution:** ANON  
 > **Target Package:** `formal/` (`blender_formal`)  
 > **Primary Toolchain:** `leanprover/lean4:v4.36.0` + `aeyakovenko/lean-svm` (`rev = f68a71760ee34ae2425d243d77af594bf718e8d4`)  
-> **Soundness Bar:** **0 `sorry`**, **0 `bv_decide`**, **0 `Lean.ofReduceBool`**, **0 `Lean.trustCompiler`**, **0 custom axioms** — strictly `[propext, Classical.choice, Quot.sound]` verified automatically via `Lean.collectAxioms`.
+> **Soundness Bar:** **0 `sorry`**, **0 `bv_decide`**, **0 `Lean.ofReduceBool`**, **0 `Lean.trustCompiler`**, **0 custom axioms** - strictly `[propext, Classical.choice, Quot.sound]` verified automatically via `Lean.collectAxioms`.
 
 ---
 
 ## 1. Executive Summary & Verification Strategy
 
-BlenderVaults combines three high-stakes financial engines — (1) **Delta-Neutral Leveraged Short × AMM/CLMM LP**, (2) **Cash-and-Carry Funding Rate Arbitrage**, and (3) **Unified Token-2022 Binary Oracle Pair + Binary Option + `pm-AMM` Hedge Markets** (`blender_binary`) — atop modernized Anchor v2 (`2.0.0-rc.4` + Pinocchio) programs on Solana.
+BlenderVaults combines three high-stakes financial engines - (1) **Delta-Neutral Leveraged Short × AMM/CLMM LP**, (2) **Cash-and-Carry Funding Rate Arbitrage**, and (3) **Unified Token-2022 Binary Oracle Pair + Binary Option + `pm-AMM` Hedge Markets** (`blender_binary`) - atop modernized Anchor v2 (`2.0.0-rc.4` + Pinocchio) programs on Solana.
 
 Because pure mathematical proofs alone cannot catch Solana ABI / account-validation bugs, and Anchor procedural macros cannot yet be cleanly extracted end-to-end by Rust-to-Lean tools, BlenderVaults employs a **Three-Layer Machine-Checked Verification Architecture**:
 
@@ -66,8 +66,8 @@ Building `aeyakovenko/lean-svm` at `rev = f68a71760ee34ae2425d243d77af594bf718e8
 
 | Project / Toolchain | Upstream Repo & Verified Pin | Lean Version & Deps | Capabilities & Limitations | Role in BlenderVaults |
 |---|---|---|---|---|
-| **`lean-svm`** (Native Lean 4 → sBPF v3 Compiler) | `github.com/aeyakovenko/lean-svm` (`f68a71760ee34ae2425d243d77af594bf718e8d4`) | **`v4.36.0`**, **0 external deps** (no Mathlib, no LLVM) | Compiles Lean 4 `SolanaM Unit` programs straight to sBPF v3 ELF64 `.so`. Ships `SvmState`, `LeanSVM.Math` (`mulDiv64`, `mulDiv64Ceil`, `isqrt64` with 128-bit exact specs), `LeanSVM.CPI` (SPL Token + Token-2022 + SystemProgram + PDA signing + `zeroWords_exact`), and a formally verified translation validator (`--certify`). 1,867 audited theorems (0 `sorry`, strictly standard axioms). | **PRIMARY DEPENDENCY** — powers both `SvmState.mem` proofs and certified `blender_kernel.cert.so` emission! |
-| **`percolator-lean`** (Verified Solana Perps DEX) | `github.com/aeyakovenko/percolator-lean` | `v4.36.0` + `lean-svm` | Flagship formally verified cross-margin Solana perps clearinghouse compiled via `lean-svm --certify`, pioneering zero-operator-key non-interference proofs (`UnusedFieldProofs`). | **Architectural precedent** — inspires our Zero-Operator-Key No-Rug Non-Interference theorems (`T27`). |
+| **`lean-svm`** (Native Lean 4 → sBPF v3 Compiler) | `github.com/aeyakovenko/lean-svm` (`f68a71760ee34ae2425d243d77af594bf718e8d4`) | **`v4.36.0`**, **0 external deps** (no Mathlib, no LLVM) | Compiles Lean 4 `SolanaM Unit` programs straight to sBPF v3 ELF64 `.so`. Ships `SvmState`, `LeanSVM.Math` (`mulDiv64`, `mulDiv64Ceil`, `isqrt64` with 128-bit exact specs), `LeanSVM.CPI` (SPL Token + Token-2022 + SystemProgram + PDA signing + `zeroWords_exact`), and a formally verified translation validator (`--certify`). 1,867 audited theorems (0 `sorry`, strictly standard axioms). | **PRIMARY DEPENDENCY** - powers both `SvmState.mem` proofs and certified `blender_kernel.cert.so` emission! |
+| **`percolator-lean`** (Verified Solana Perps DEX) | `github.com/aeyakovenko/percolator-lean` | `v4.36.0` + `lean-svm` | Flagship formally verified cross-margin Solana perps clearinghouse compiled via `lean-svm --certify`, pioneering zero-operator-key non-interference proofs (`UnusedFieldProofs`). | **Architectural precedent** - inspires our Zero-Operator-Key No-Rug Non-Interference theorems (`T27`). |
 | **`asymmetric-research/lean-svm`** | `github.com/asymmetric-research/lean-svm` (`61170a60b7ce155b2c95f95a896d9043fab707d6`) | Lean 4 (Agave/Firedancer spec) | Consensus-grade executable sBPF v3 & `Svm.SlotBank` specification. `aeyakovenko/lean-svm/equiv-asymmetric-svm` already proves ISA/ELF/runtime refinement equivalence (370 theorems) against it. | **Transitive soundness anchor** via `aeyakovenko/lean-svm` equivalence proofs. |
 | **`solanalib`** (Solana Foundation) | `github.com/solana-foundation/leanprover-solanalib` (`8f3f5c6dcf4de6e175fecaefe6d589bdeb0b047e`) | `v4.34.0` + **Mathlib `v4.34.0`** | "Mathlib for Solana": Agave 4.3.2 runtime + 53 crate contracts (`anchor-lang`, `anchor-spl`, `spl-token-2022`, `pinocchio`, `pyth-solana-receiver-sdk`, `switchboard-on-demand`). Experimental; requires multi-GB Mathlib cache and separate 4.34.0 toolchain. | **Future Phase-2 extension** for verifying Anchor-level CPI contract refinement without slowing hackathon CI. |
 | **`qedsvm`** (QEDGen) | `github.com/QEDGen/qedsvm` | `v4.30.0` + Rust FFI (`libqedsvm_bridge.a`) | Post-compilation sBPF `.so` binary lifter (`qedrecover` + `qedlift`) emitting Lean Hoare triples and CU bounds over Agave-conformant crypto syscalls. | **Complementary post-build audit path** for Anchor-compiled `.so` binaries. |
@@ -172,9 +172,9 @@ All pure Lean definitions in `BlenderFormal/MathCore.lean` MUST match `crates/bl
 
 ## 6. Complete Machine-Checked Theorem Catalog (34 Theorems)
 
-Every theorem below has a **verified proof strategy** using only Lean 4.36.0 core (`Init`/`Std`, `omega`, `Nat.div_le_of_le_mul`, `Nat.div_add_mod`, `Nat.mod_lt`, `Nat.mul_le_mul_*`) and `LeanSVM` runtime/math lemmas — **zero Mathlib, zero `sorry`, zero custom axioms**.
+Every theorem below has a **verified proof strategy** using only Lean 4.36.0 core (`Init`/`Std`, `omega`, `Nat.div_le_of_le_mul`, `Nat.div_add_mod`, `Nat.mod_lt`, `Nat.mul_le_mul_*`) and `LeanSVM` runtime/math lemmas - **zero Mathlib, zero `sorry`, zero custom axioms**.
 
-### Module A: `BlenderFormal/DeltaNeutral.lean` — Delta-Neutral LP × Leveraged Short Exactness (5 Theorems)
+### Module A: `BlenderFormal/DeltaNeutral.lean` - Delta-Neutral LP × Leveraged Short Exactness (5 Theorems)
 
 Parameters: `Lbps : Nat` (`L = Lbps / BPS`, `0 < Lbps`), `wbBps : Nat` (`w_b = wbBps / BPS`, `wbBps ≤ BPS`).
 Exact rational fractions represented without loss by `(Lbps, Lbps + wbBps)` and `(wbBps, Lbps + wbBps)` (and verified directly on Lean 4 core `Rat` as well!).
@@ -189,7 +189,7 @@ Exact rational fractions represented without loss by `(Lbps, Lbps + wbBps)` and 
 
 ---
 
-### Module B: `BlenderFormal/ClmmRebalance.lean` — CLMM Dynamic Weight & Rebalancing Convergence (4 Theorems)
+### Module B: `BlenderFormal/ClmmRebalance.lean` - CLMM Dynamic Weight & Rebalancing Convergence (4 Theorems)
 
 Exact Q64.64 integer square-root prices (`sa = ⌊√P_a · 2^64⌋`, `s = ⌊√P · 2^64⌋`, `sb = ⌊√P_b · 2^64⌋`, `0 < sa ≤ s ≤ sb`).
 Using exact polynomial representation (zero transcendental `sqrt` needed!):
@@ -207,7 +207,7 @@ Using exact polynomial representation (zero transcendental `sqrt` needed!):
 
 ---
 
-### Module C: `BlenderFormal/CashAndCarry.lean` — Cash-and-Carry Funding Arb Solvency & Liquidation Safety (4 Theorems)
+### Module C: `BlenderFormal/CashAndCarry.lean` - Cash-and-Carry Funding Arb Solvency & Liquidation Safety (4 Theorems)
 
 Integer fixed-point model: spot base size `Q`, entry spot `Ps0`, entry mark `Pm0`, perp margin `M0`, post-shock spot `Ps1`, post-shock mark `Pm1`, basis change `Δb := (Pm1 - Ps1) - (Pm0 - Ps0)`, funding received `F : Int`, maintenance margin ratio `mmBps : Nat`.
 - Initial equity: `E0 := Q * Ps0 + M0`
@@ -217,12 +217,12 @@ Integer fixed-point model: spot base size `Q`, entry spot `Ps0`, entry mark `Pm0
 |---|---|---|---|
 | **T10** | `cash_and_carry_spot_price_invariance` | When `Q_spot = Q_perp = Q` and basis is constant (`Pm1 - Ps1 = Pm0 - Ps0`), `E1 = E0 + F` identically for **all** `Ps1 : Int` (exact directional spot-price cancellation!). | Exact ring rearrangement in `Int` (`Int.mul_sub`, `omega`). |
 | **T11** | `cash_and_carry_basis_shock_solvency` | For bounded basis widening `Δb ≤ Bmax` with `Q * Bmax < E0` and `0 ≤ F`, total vault equity satisfies `E1 = E0 - Q * Δb + F` and strictly `E1 > 0` (vault remains strictly solvent across bounded basis shocks). | Substitute `Δb` identity from **T10** + linear inequality (`omega`). |
-| **T12** | `cash_and_carry_margin_above_maintenance` | For `1 ≤ L ≤ MAX_LEVERAGE`, maintenance ratio `mmBps * L < BPS`, initial margin `M0 * L ≥ Q * Pm0`, funding `F ≥ 0`, and bounded mark-price upward shock `Pm1` satisfying `Q * (Pm1 - Pm0) * BPS + mmBps * Q * Pm1 < (M0 + F) * BPS`: perp margin equity `M1 = M0 + Q * (Pm0 - Pm1) + F` satisfies `M1 > 0` and `M1 * BPS > mmBps * Q * Pm1` (strictly above maintenance margin — impossible to liquidate!). | Pure `Int` inequality chain (`omega` + `Int.mul_le_mul_of_nonneg_left`). |
+| **T12** | `cash_and_carry_margin_above_maintenance` | For `1 ≤ L ≤ MAX_LEVERAGE`, maintenance ratio `mmBps * L < BPS`, initial margin `M0 * L ≥ Q * Pm0`, funding `F ≥ 0`, and bounded mark-price upward shock `Pm1` satisfying `Q * (Pm1 - Pm0) * BPS + mmBps * Q * Pm1 < (M0 + F) * BPS`: perp margin equity `M1 = M0 + Q * (Pm0 - Pm1) + F` satisfies `M1 > 0` and `M1 * BPS > mmBps * Q * Pm1` (strictly above maintenance margin - impossible to liquidate!). | Pure `Int` inequality chain (`omega` + `Int.mul_le_mul_of_nonneg_left`). |
 | **T13** | `positive_funding_monotonic_nav_per_share` | For total shares `S > 0`, positive funding `F > 0`, performance fee `0 ≤ perfFeeBps < BPS` (`F_net = F - (F * perfFeeBps) / BPS > 0`), and non-adverse basis (`Δb ≤ 0`): post-funding equity `E1 ≥ E0 + F_net > E0`, hence floor NAV per share is non-decreasing (`E1 / S ≥ E0 / S`) and exact rational NAV per share strictly increases (`E1 * S > E0 * S`). | `Nat.div_le_div_right`, `Nat.mul_lt_mul_of_pos_right`, `omega`. |
 
 ---
 
-### Module D: `BlenderFormal/VaultShares.lean` — Tokenized Vault Share & Leveraged Short Receipt Accounting (5 Theorems)
+### Module D: `BlenderFormal/VaultShares.lean` - Tokenized Vault Share & Leveraged Short Receipt Accounting (5 Theorems)
 
 ERC-4626 virtual-shares accounting (`VIRTUAL_ASSETS = 1`, `VIRTUAL_SHARES = 1000`):
 - `previewDeposit x A S := (x * (S + VIRTUAL_SHARES)) / (A + VIRTUAL_ASSETS)`
@@ -240,7 +240,7 @@ ERC-4626 virtual-shares accounting (`VIRTUAL_ASSETS = 1`, `VIRTUAL_SHARES = 1000
 
 ---
 
-### Module E: `BlenderFormal/BinaryMarkets.lean` — SPL Binary Oracle Pair, Binary Option & `pm-AMM` Conservation (7 Theorems)
+### Module E: `BlenderFormal/BinaryMarkets.lean` - SPL Binary Oracle Pair, Binary Option & `pm-AMM` Conservation (7 Theorems)
 
 Directly formalizes `blender_binary` (coalescing SPL `binary-oracle-pair` + SPL `binary-option` + `$PREDICT` `pm-AMM` liquidity adapter) and **formally closes every upstream SPL bug identified in `docs/prior-art.md`**.
 
@@ -256,13 +256,13 @@ Directly formalizes `blender_binary` (coalescing SPL `binary-oracle-pair` + SPL 
 
 ---
 
-### Module F: `BlenderFormal/SvmTransitions.lean` — Anchor/SVM Account-Constraint & Zero-Operator-Key Non-Interference Model (5 Theorems)
+### Module F: `BlenderFormal/SvmTransitions.lean` - Anchor/SVM Account-Constraint & Zero-Operator-Key Non-Interference Model (5 Theorems)
 
 Pure state-transition model of the BlenderVaults Anchor v2 program state (`SvmWorld`: accounts map, signer flags, writable flags, owners, discriminators, PDA bump/seed bindings, reentrancy lock, immutable risk ceilings).
 
 | ID | Lean Theorem Name | Formal Mathematical Statement | Security Property Proved |
 |---|---|---|---|
-| **T26** | `svm_signer_owner_and_discriminator_gate` | Any instruction touching a vault/market account whose `owner ≠ programId`, `isWritable = false`, or `discriminator ≠ expected` — or any privileged config call with `isSigner = false ∨ authority ≠ config.authority` — returns an error and leaves `SvmWorld` identically unchanged (`w' = w`). | Eliminates missing-signer, missing-owner, and account-type-confusion attacks (`mango-blender` & SPL prior-art fixes). |
+| **T26** | `svm_signer_owner_and_discriminator_gate` | Any instruction touching a vault/market account whose `owner ≠ programId`, `isWritable = false`, or `discriminator ≠ expected` - or any privileged config call with `isSigner = false ∨ authority ≠ config.authority` - returns an error and leaves `SvmWorld` identically unchanged (`w' = w`). | Eliminates missing-signer, missing-owner, and account-type-confusion attacks (`mango-blender` & SPL prior-art fixes). |
 | **T27** | `svm_zero_operator_key_no_rug_non_interference` | **Inspired by `percolator-lean`**: For EVERY non-user instruction (`crank_rebalance`, `harvest_funding`, `update_risk_params`, `settle_oracle`, `pause_deposits`), (a) no instruction can transfer collateral to `authority`/`keeper` beyond the immutable `MAX_KEEPER_BOUNTY_BPS` cap, (b) `userShares` is strictly preserved (`userShares' = userShares`), (c) user withdrawable entitlement never decreases on config/pause/oracle calls, and (d) immutable ceilings (`MAX_LEVERAGE_BPS`, `MAX_REBALANCE_FEE_BPS`, `MAX_KEEPER_BOUNTY_BPS`) are invariant across all transitions! | **W9 Longtail Win**: Machine-checked proof that zero admin/operator key can rug user collateral! |
 | **T28** | `svm_pda_canonical_and_cpi_program_pinning` | Every Token-2022 CPI (`TransferChecked`, `MintTo`, `Burn`) rejects any `tokenProgram ∉ {TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID}` (blocking spoofed `noop.so` CPIs) and rejects any non-canonical vault PDA (`pda ≠ derivePda vaultKey bump`). | Eliminates arbitrary CPI spoofing and unbound-account drains. |
 | **T29** | `svm_reentrancy_lock_and_no_self_aliasing` | (a) If `vault.reentrancyLocked = true`, every state-mutating vault/rebalance instruction rejects with `ReentrancyDetected` and `w' = w`. (b) If `srcTokenAcc = dstTokenAcc`, every transfer rejects with `AliasedAccounts` and `w' = w`. | Eliminates CPI reentrancy and SPL self-transfer double-crediting. |
@@ -270,7 +270,7 @@ Pure state-transition model of the BlenderVaults Anchor v2 program state (`SvmWo
 
 ---
 
-### Module G: `BlenderFormal/LeanSvmKernel.lean` — Real `aeyakovenko/lean-svm` Executable sBPF v3 Kernel (4 Theorems)
+### Module G: `BlenderFormal/LeanSvmKernel.lean` - Real `aeyakovenko/lean-svm` Executable sBPF v3 Kernel (4 Theorems)
 
 Imports `LeanSVM.Types`, `LeanSVM.Runtime`, `LeanSVM.Input`, `LeanSVM.Math`, `LeanSVM.CPI` directly!
 Implements a zero-heap, 0-allocation, certified sBPF v3 micro-program (`BlenderFormal.LeanSvmKernel.entrypoint`) operating on a **96-byte, 8-byte-aligned `BlenderGuardState` account**:
@@ -315,7 +315,7 @@ The `lean-verifier` worker implements `formal/AuditMain.lean` as a Lean 4.36.0 e
 1. **Exhaustive `Lean.collectAxioms` Gate (Hard CI Fail on Violation):**
    - Iterates over the registered list of all 34 theorems (plus discovers any `ConstantInfo.thmInfo` in the `BlenderFormal.*` namespace automatically via `env.constants.map₁`!).
    - Calls `Lean.collectAxioms thmName` on **every single theorem**.
-   - Asserts `axioms ⊆ [``propext, ``Classical.choice, ``Quot.sound]` — **immediately exits with code `1`** if `sorryAx`, `Lean.ofReduceBool`, `Lean.trustCompiler`, or any custom axiom appears anywhere in the dependency cone!
+   - Asserts `axioms ⊆ [``propext, ``Classical.choice, ``Quot.sound]` - **immediately exits with code `1`** if `sorryAx`, `Lean.ofReduceBool`, `Lean.trustCompiler`, or any custom axiom appears anywhere in the dependency cone!
 2. **Proof Explorer Manifest Generation (`formal/artifacts/proof-manifest.json`):**
    - Writes a structured JSON manifest synced directly to `app/src/generated/proof-manifest.json` so the Vite/React frontend renders an interactive **Formal Verification & Proof Explorer** tab with live filterable cards, Lean source file+line references, human-readable invariants, verified axiom badges (`[propext, Classical.choice, Quot.sound]`), zero-`sorry` badge, and certified `blender_kernel.cert.so` size + SHA-256 checksum!
 3. **Bit-Exact Rust ↔ Lean Differential Vector Export (`formal/artifacts/math-vectors.json`):**

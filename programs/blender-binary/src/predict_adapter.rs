@@ -7,13 +7,13 @@ use pinocchio::instruction::{InstructionAccount, InstructionView};
 
 use crate::errors::BinaryError;
 
-/// Canonical `$PREDICT` `pm-AMM` Program ID (Devnet / Localnet Spark Bounty Target).
+/// Canonical `$PREDICT` `pm-AMM` Program ID (Mainnet / Localnet Spark Bounty Target).
 pub const PREDICT_PM_AMM_PROGRAM_ID: Address =
     anchor_lang::address!("EvWE8LGzzyZRDASKLnLBy9qZRuL8iaJYiPf2mRZh75yV");
 
-/// Canonical `$PREDICT` Devnet `USDG` Token-2022 collateral mint.
-pub const PREDICT_DEVNET_USDG_MINT: Address =
-    anchor_lang::address!("4F6PM96JJxngmHnZLBh9n58RH4aTVNWvDs2nuwrT5BP7");
+/// Canonical `$PREDICT` Mainnet `USDG` Token-2022 collateral mint.
+pub const PREDICT_USDG_MINT: Address =
+    anchor_lang::address!("2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH");
 
 /// Exact Anchor 8-byte instruction discriminators (`sha256("global:<ix>")[..8]`).
 pub const PREDICT_BUY_OUTCOME_TOKENS_DISCRIM: [u8; 8] = [115, 202, 117, 135, 242, 211, 9, 175];

@@ -29,9 +29,9 @@ import {
   ORCA_WHIRLPOOL_PROGRAM_ID,
   PACIFICA_PERP_PROGRAM_ID,
   PARCL_V3_PROGRAM_ID,
+  MAINNET_USDG_MINT,
   PHOENIX_EMBER_MARGIN_PROGRAM_ID,
   PHOENIX_PERP_PROGRAM_ID,
-  PREDICT_DEVNET_USDG_MINT,
   PREDICT_PM_AMM_PROGRAM_ID,
   RAYDIUM_CLMM_PROGRAM_ID,
   RAYDIUM_CPMM_PROGRAM_ID,
@@ -264,7 +264,7 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
   },
   {
     id: "save-solend",
-    name: "Save (Solend — Permissionless Pools + 10 bps Flash)",
+    name: "Save (Solend - Permissionless Pools + 10 bps Flash)",
     category: "lending-bank",
     riskTier: "LIVE",
     programId: SAVE_SOLEND_PROGRAM_ID.toBase58(),
@@ -312,7 +312,7 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
   // ---- 2. Bidirectional Perps & Multi-Venue SOR ----
   {
     id: "phoenix-perp",
-    name: "Phoenix Perpetuals (Rise + Ember — 40x L1 CPI Primary)",
+    name: "Phoenix Perpetuals (Rise + Ember - 40x L1 CPI Primary)",
     category: "perp",
     riskTier: "TIER_1_LIVE",
     programId: PHOENIX_PERP_PROGRAM_ID.toBase58(),
@@ -417,7 +417,7 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
   },
   {
     id: "gmtrade-perps",
-    name: "GMTrade (ex-GMXSOL — Funding Minus Borrow Filter)",
+    name: "GMTrade (ex-GMXSOL - Funding Minus Borrow Filter)",
     category: "perp",
     riskTier: "LIVE",
     programId: GMTRADE_PERP_PROGRAM_ID.toBase58(),
@@ -434,11 +434,11 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
     refNetRateBpsPerYear: 900,
     riskPenaltyBps: 120,
     safetyScore: 84,
-    notes: "Up to 500x Crypto/FX/Commodities; charges BOTH hourly funding + util borrow fee — eco-router routes ONLY when funding > borrow + 400 bps",
+    notes: "Up to 500x Crypto/FX/Commodities; charges BOTH hourly funding + util borrow fee - eco-router routes ONLY when funding > borrow + 400 bps",
   },
   {
     id: "drift-v2-velocity",
-    name: "Drift v2 / Velocity DEX (CAUTION — Capped <= 20%)",
+    name: "Drift v2 / Velocity DEX (CAUTION - Capped <= 20%)",
     category: "perp",
     riskTier: "CAUTION_CAPPED",
     programId: DRIFT_V2_PROGRAM_ID.toBase58(),
@@ -457,7 +457,7 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
     riskPenaltyBps: 350,
     safetyScore: 70,
     notes:
-      "CAUTION (Dec 2026): Post Apr-2026 exploit / USDT Velocity relaunch / Nov 25 deposit restrictions — hard-capped <= 20% portfolio delta exposure",
+      "CAUTION (Dec 2026): Post Apr-2026 exploit / USDT Velocity relaunch / Nov 25 deposit restrictions - hard-capped <= 20% portfolio delta exposure",
   },
   {
     id: "wasabi-leverage",
@@ -503,7 +503,7 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
   },
   {
     id: "jupiter-perps",
-    name: "Jupiter Perps (JLP — Borrow-Fee ONLY, Exclude Funding Arb)",
+    name: "Jupiter Perps (JLP - Borrow-Fee ONLY, Exclude Funding Arb)",
     category: "perp",
     riskTier: "CAUTION_CAPPED",
     programId: JUPITER_PERPS_PROGRAM_ID.toBase58(),
@@ -612,7 +612,7 @@ export const ECO_WIDE_VENUES: readonly EcoVenueProfile[] = [
     refNetRateBpsPerYear: 0,
     riskPenaltyBps: 15,
     safetyScore: 95,
-    notes: `Solana's native Boros gap-filler: FUNDING_NEG & OUT_OF_RANGE Gaussian pm-AMM hedges (Devnet USDG ${PREDICT_DEVNET_USDG_MINT.toBase58()})`,
+    notes: `Solana's native Boros gap-filler: FUNDING_NEG & OUT_OF_RANGE Gaussian pm-AMM hedges (Mainnet USDG ${MAINNET_USDG_MINT.toBase58()})`,
   },
   {
     id: "world-predict-cash",

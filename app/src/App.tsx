@@ -102,8 +102,8 @@ export const App: React.FC = () => {
       const modeTag: ActivityEntry['mode'] =
         wallet.networkMode === 'simulator'
           ? 'SIM'
-          : wallet.networkMode === 'devnet'
-            ? 'DEVNET'
+          : wallet.networkMode === 'mainnet'
+            ? 'MAINNET'
             : 'LOCALNET';
       setActivities((prev) => [
         {
@@ -278,7 +278,7 @@ export const App: React.FC = () => {
       );
       showToast(
         `Simulated Spot Move (${pctDelta > 0 ? '+' : ''}${pctDelta}%)`,
-        'CLMM w_b(P) & net delta drifted — click Crank Rebalance to neutralize!',
+        'CLMM w_b(P) & net delta drifted - click Crank Rebalance to neutralize!',
       );
     },
     [showToast],
@@ -634,8 +634,8 @@ export const App: React.FC = () => {
             <span style={{ fontWeight: 600 }}>
               {wallet.networkMode === 'simulator'
                 ? 'Zero-Wallet Instant Quant Simulator'
-                : wallet.networkMode === 'devnet'
-                  ? 'Solana Devnet Live RPC'
+                : wallet.networkMode === 'mainnet'
+                  ? 'Solana Mainnet Live RPC'
                   : 'Solana Localnet (127.0.0.1:8899)'}
             </span>
             <span className="badge emerald">Permissionless Any-Mint</span>

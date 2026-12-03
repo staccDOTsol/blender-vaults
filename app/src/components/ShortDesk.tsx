@@ -108,7 +108,7 @@ export const ShortDesk: React.FC<ShortDeskProps> = ({
           : 'blender_vaults::mint_long_receipt (#14)',
         estimatedCUs: 64_200,
         tokenMints: [
-          { symbol: pool.quoteSymbol, standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+          { symbol: pool.quoteSymbol, standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdc },
           { symbol: pool.ticker, standard: 'Token-2022', address: pool.mintAddress },
         ],
         slippageBounds: `min_shares_out >= ${formatNumber(preview.minOut, 2)} ${pool.ticker}`,
@@ -139,7 +139,7 @@ export const ShortDesk: React.FC<ShortDeskProps> = ({
         estimatedCUs: 68_900,
         tokenMints: [
           { symbol: pool.ticker, standard: 'Token-2022', address: pool.mintAddress },
-          { symbol: pool.quoteSymbol, standard: 'Token-2022', address: PROGRAM_IDS.predictUsdgDevnet },
+          { symbol: pool.quoteSymbol, standard: 'Token-2022', address: PROGRAM_IDS.mainnetUsdc },
         ],
         slippageBounds: `min_quote_out >= ${formatFullUsd(preview.minOut)} ${pool.quoteSymbol}`,
         items: [

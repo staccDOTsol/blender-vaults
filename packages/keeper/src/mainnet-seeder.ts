@@ -23,17 +23,18 @@ import {
   deriveVaultAddresses,
   deriveVenueBankAddresses,
   deriveVenueMarketAddresses,
-  DEVNET_USDC_MINT,
   fetchPredictDeploymentStatus,
   FundingMode,
-  PREDICT_DEVNET_USDG_MINT,
+  MAINNET_USDC_MINT,
+  MAINNET_USDG_MINT,
   PREDICT_PM_AMM_PROGRAM_ID,
   PredicateKind,
   StrategyKind,
   TOKEN_2022_PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
+  TOROSOL_MINT,
   VenueAmmKind,
   VenueKind,
-  WRAPPED_SOL_MINT,
 } from "@blender-vaults/sdk";
 import {
   createRpcConnection,
@@ -42,13 +43,13 @@ import {
 } from "./rpc.js";
 
 // ============================================================================
-// Permissionless Devnet Traction & Telemetry Seeder (W1, W15)
-// Accepts ANY baseMint & quoteMint; seeds BlenderVaults (CashAndCarry,
-// DeltaNeutralLp, bSHORT-Lx, bLONG-Lx, VenueBank, BinaryMarket) AND builds
-// live $PREDICT pm-AMM (EvWE8L...) devnet trades with Devnet USDG!
+// Permissionless Mainnet Traction & Telemetry Seeder (W1, W15)
+// Accepts ANY baseMint & quoteMint; defaults to live mainnet toroSOL / USDC
+// and seeds BlenderVaults (CashAndCarry, DeltaNeutralLp, bSHORT-Lx, bLONG-Lx,
+// VenueBank, BinaryMarket) plus $PREDICT pm-AMM (EvWE8L...) routing.
 // ============================================================================
 
-export interface DevnetSeedConfig {
+export interface MainnetSeedConfig {
   baseMint: PublicKey;
   quoteMint: PublicKey;
   predictCollateralMint: PublicKey;
@@ -57,10 +58,11 @@ export interface DevnetSeedConfig {
   longPoolId: bigint;
   binaryMarketId: bigint;
   predictMarketSeed: bigint;
+  currentSlot?: bigint;
   dryRun: boolean;
 }
 
-export interface DevnetSeedPlan {
+export interface MainnetSeedPlan {
   authority: string;
   baseMint: string;
   quoteMint: string;
@@ -86,19 +88,20 @@ export interface DevnetSeedPlan {
   }>;
 }
 
-export function buildDevnetSeedPlan(
+export function buildMainnetSeedPlan(
   authority: PublicKey,
-  config: Partial<DevnetSeedConfig> = {},
-): DevnetSeedPlan {
-  const baseMint = config.baseMint ?? WRAPPED_SOL_MINT;
-  const quoteMint = config.quoteMint ?? DEVNET_USDC_MINT;
+  config: Partial<MainnetSeedConfig> = {},
+): MainnetSeedPlan {
+  const baseMint = config.baseMint ?? TOROSOL_MINT;
+  const quoteMint = config.quoteMint ?? MAINNET_USDC_MINT;
   const predictCollateralMint =
-    config.predictCollateralMint ?? PREDICT_DEVNET_USDG_MINT;
+    config.predictCollateralMint ?? MAINNET_USDG_MINT;
   const vaultId = config.vaultId ?? 1n;
   const shortPoolId = config.shortPoolId ?? 1n;
   const longPoolId = config.longPoolId ?? 2n;
-  const binaryMarketId = config.binaryMarketId ?? 101n;
+  const binaryMarketId = config.binaryMarketId ?? 1n;
   const predictMarketSeed = config.predictMarketSeed ?? 20261202n;
+  const currentSlot = config.currentSlot ?? 476_780_000n;
 
   const venue = deriveVenueMarketAddresses(baseMint, quoteMint);
   const bankBase = deriveVenueBankAddresses(baseMint);
@@ -115,7 +118,7 @@ export function buildDevnetSeedPlan(
   );
 
   const nowTs = BigInt(Math.floor(Date.now() / 1000));
-  const steps: DevnetSeedPlan["steps"] = [
+  const steps: MainnetSeedPlan["steps"] = [
     {
       name: "1. Init Permissionless VenueMarket (Perp + CLMM AMM)",
       programId: venue.venueMarket.toBase58(),
@@ -126,16 +129,18 @@ export function buildDevnetSeedPlan(
         authorityBaseAta: authority,
         authorityQuoteAta: authority,
         oracleFeed: venue.venueMarket,
-        oraclePriceE6: 180_000_000n,
-        markPriceE6: 180_120_000n,
+        oraclePriceE6: 203_430_000n,
+        markPriceE6: 203_500_000n,
         fundingRateBpsPerDay: 6n,
         maintMarginBps: 500,
         initMarginBps: 1000,
         perpTakerFeeBps: 5,
         ammFeeBps: 30,
         ammKind: VenueAmmKind.Clmm,
-        initialBaseDeposit: 10_000_000_000n,
-        initialQuoteDeposit: 1_800_000_000n,
+        initialBaseDeposit: 0n,
+        initialQuoteDeposit: 0n,
+        baseTokenProgram: TOKEN_2022_PROGRAM_ID,
+        quoteTokenProgram: TOKEN_PROGRAM_ID,
       }),
     },
     {
@@ -148,6 +153,7 @@ export function buildDevnetSeedPlan(
         slopeRateBps: 800,
         maxUtilizationBps: 9_000,
         collateralWeightBps: 8_000,
+        tokenProgram: TOKEN_2022_PROGRAM_ID,
       }),
     },
     {
@@ -169,6 +175,8 @@ export function buildDevnetSeedPlan(
         minRebalanceIntervalSecs: 30,
         maxOracleStalenessSecs: 60,
         maxOracleConfBps: 100,
+        quoteTokenProgram: TOKEN_PROGRAM_ID,
+        shareTokenProgram: TOKEN_2022_PROGRAM_ID,
       }),
     },
     {
@@ -190,6 +198,8 @@ export function buildDevnetSeedPlan(
         minRebalanceIntervalSecs: 30,
         maxOracleStalenessSecs: 60,
         maxOracleConfBps: 100,
+        quoteTokenProgram: TOKEN_PROGRAM_ID,
+        shareTokenProgram: TOKEN_2022_PROGRAM_ID,
       }),
     },
     {
@@ -204,13 +214,14 @@ export function buildDevnetSeedPlan(
         predicateKind: PredicateKind.FundingRegime,
         ammCurve: BinaryAmmCurve.GaussianPmAmm,
         unitCollateral: 1_000_000n,
-        mintEndSlot: 400_000_000n,
-        decideEndSlot: 400_100_000n,
-        expiryTs: nowTs + 86_400n,
+        mintEndSlot: currentSlot + 600_000n,
+        decideEndSlot: currentSlot + 800_000n,
+        expiryTs: nowTs + 604_800n,
         thresholdI64: 0n,
         upperBoundU64: 0n,
         ammFeeBps: 30,
         externalPmAmmPool: predict.pool,
+        tokenProgram: TOKEN_PROGRAM_ID,
       }),
     },
     {
@@ -224,6 +235,9 @@ export function buildDevnetSeedPlan(
         baseMint,
         shortPool: shortPool.shortPool,
         activeHedgeMarket: binary.binaryMarket,
+        quoteTokenProgram: TOKEN_PROGRAM_ID,
+        baseTokenProgram: TOKEN_2022_PROGRAM_ID,
+        shareTokenProgram: TOKEN_2022_PROGRAM_ID,
         params: {
           vaultId,
           strategyKind: StrategyKind.CashAndCarry,
@@ -266,6 +280,9 @@ export function buildDevnetSeedPlan(
         baseMint,
         shortPool: shortPool.shortPool,
         activeHedgeMarket: binary.binaryMarket,
+        quoteTokenProgram: TOKEN_PROGRAM_ID,
+        baseTokenProgram: TOKEN_2022_PROGRAM_ID,
+        shareTokenProgram: TOKEN_2022_PROGRAM_ID,
         params: {
           vaultId: vaultId + 1n,
           strategyKind: StrategyKind.DeltaNeutralLp,
@@ -397,7 +414,7 @@ export function buildDevnetSeedPlan(
   };
 }
 
-export async function runDevnetSeeder(options?: {
+export async function runMainnetSeeder(options?: {
   dryRun?: boolean;
   baseMint?: PublicKey;
   quoteMint?: PublicKey;
@@ -405,16 +422,21 @@ export async function runDevnetSeeder(options?: {
   dryRun: boolean;
   cluster: string;
   predictDeployment: Awaited<ReturnType<typeof fetchPredictDeploymentStatus>> | null;
-  plan: DevnetSeedPlan;
+  plan: MainnetSeedPlan;
   signatures: string[];
 }> {
   const dryRun = options?.dryRun ?? true;
   const rpcCfg = resolveRpcConfig();
   const connection = createRpcConnection(rpcCfg);
   const { keypair } = loadKeeperKeypair(dryRun);
-  const plan = buildDevnetSeedPlan(keypair.publicKey, {
+  const currentSlot = await connection
+    .getSlot()
+    .then((s) => BigInt(s))
+    .catch(() => 476_780_000n);
+  const plan = buildMainnetSeedPlan(keypair.publicKey, {
     baseMint: options?.baseMint,
     quoteMint: options?.quoteMint,
+    currentSlot,
     dryRun,
   });
 
@@ -427,7 +449,7 @@ export async function runDevnetSeeder(options?: {
     const balance = await connection.getBalance(keypair.publicKey);
     if (balance < 50_000_000) {
       throw new Error(
-        `Insufficient devnet SOL balance (${balance} lamports) for ${keypair.publicKey.toBase58()}. Fund via faucet first.`,
+        `Insufficient mainnet SOL balance (${balance} lamports) for ${keypair.publicKey.toBase58()}.`,
       );
     }
     for (const step of plan.steps) {
@@ -455,8 +477,8 @@ export async function runDevnetSeeder(options?: {
 const isDirectSeeder =
   typeof process !== "undefined" &&
   process.argv[1] !== undefined &&
-  (process.argv[1].endsWith("devnet-seeder.ts") ||
-    process.argv[1].endsWith("devnet-seeder.js"));
+  (process.argv[1].endsWith("mainnet-seeder.ts") ||
+    process.argv[1].endsWith("mainnet-seeder.js"));
 
 if (isDirectSeeder) {
   const isLive = process.argv.includes("--live");
@@ -471,7 +493,7 @@ if (isDirectSeeder) {
       ? new PublicKey(process.argv[quoteIdx + 1]!)
       : undefined;
 
-  const result = await runDevnetSeeder({
+  const result = await runMainnetSeeder({
     dryRun: !isLive,
     baseMint,
     quoteMint,
@@ -479,7 +501,7 @@ if (isDirectSeeder) {
   console.log(
     JSON.stringify(
       {
-        event: "devnet_seeder_complete",
+        event: "mainnet_seeder_complete",
         contributor: "ANON",
         dryRun: result.dryRun,
         cluster: result.cluster,
@@ -494,7 +516,7 @@ if (isDirectSeeder) {
         })),
         signatures: result.signatures,
         solscanLinks: result.signatures.map(
-          (s) => `https://solscan.io/tx/${s}?cluster=devnet`,
+          (s) => `https://solscan.io/tx/${s}`,
         ),
       },
       null,
