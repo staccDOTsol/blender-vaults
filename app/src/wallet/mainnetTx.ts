@@ -10,20 +10,41 @@ import {
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token';
 import type { Wallet, WalletAccount } from '@wallet-standard/base';
-import { MAINNET_ACCOUNTS, PROGRAM_IDS } from '../sim/quantEngine';
+import {
+  decodeMainnetError,
+  MAINNET_ACCOUNTS,
+  MAINNET_PROGRAMS,
+  type ActionKind,
+} from '../mainnet/config';
 
-const BLENDER_VAULTS_PID = new PublicKey(PROGRAM_IDS.blenderVaults);
-const BLENDER_VENUE_PID = new PublicKey(PROGRAM_IDS.blenderVenue);
-const TOKEN_PROGRAM_ID = new PublicKey(PROGRAM_IDS.splToken);
-const TOKEN_2022_PROGRAM_ID = new PublicKey(PROGRAM_IDS.token2022);
-const USDC_MINT = new PublicKey(PROGRAM_IDS.mainnetUsdc);
-const TOROSOL_MINT = new PublicKey(PROGRAM_IDS.toroSol);
+const BLENDER_VAULTS_PID = new PublicKey(MAINNET_PROGRAMS.blenderVaults);
+const BLENDER_VENUE_PID = new PublicKey(MAINNET_PROGRAMS.blenderVenue);
+const BLENDER_BINARY_PID = new PublicKey(MAINNET_PROGRAMS.blenderBinary);
+const TOKEN_PROGRAM_ID = new PublicKey(MAINNET_PROGRAMS.splToken);
+const TOKEN_2022_PROGRAM_ID = new PublicKey(MAINNET_PROGRAMS.token2022);
+const USDC_MINT = new PublicKey(MAINNET_PROGRAMS.mainnetUsdc);
+const TOROSOL_MINT = new PublicKey(MAINNET_PROGRAMS.toroSol);
+
+function encodeDiscOnly(disc: number): Buffer {
+  const buf = Buffer.alloc(1);
+  buf[0] = disc;
+  return buf;
+}
 
 function encodeU64Pair(disc: number, a: bigint, b: bigint): Buffer {
   const buf = Buffer.alloc(17);
   buf[0] = disc;
   buf.writeBigUInt64LE(a, 1);
   buf.writeBigUInt64LE(b, 9);
+  return buf;
+}
+
+function encodeBuyOutcomeAmm(collateralIn: bigint, buyPass: boolean, minOut: bigint): Buffer {
+  const buf = Buffer.alloc(18);
+  buf[0] = 5;
+  buf.writeBigUInt64LE(collateralIn, 1);
+  buf[9] = buyPass ? 1 : 0;
+  buf.writeBigUInt64LE(minOut, 10);
   return buf;
 }
 
@@ -49,6 +70,17 @@ function encodeBase58(bytes: Uint8Array): string {
   return out;
 }
 
+async function preflightCheck(
+  connection: Connection,
+  tx: Transaction,
+  action: ActionKind,
+): Promise<void> {
+  const sim = await connection.simulateTransaction(tx);
+  if (sim.value.err) {
+    throw new Error(decodeMainnetError(sim.value.err, sim.value.logs ?? undefined, action));
+  }
+}
+
 export async function buildMainnetVaultDepositTx(params: {
   owner: PublicKey;
   connection: Connection;
@@ -65,18 +97,8 @@ export async function buildMainnetVaultDepositTx(params: {
   const shortPool = new PublicKey(MAINNET_ACCOUNTS.shortPool);
   const shortReceiptVault = new PublicKey(MAINNET_ACCOUNTS.vaultShortReceiptVault);
 
-  const depositorQuoteAta = getAssociatedTokenAddressSync(
-    USDC_MINT,
-    params.owner,
-    false,
-    TOKEN_PROGRAM_ID,
-  );
-  const depositorShareAta = getAssociatedTokenAddressSync(
-    shareMint,
-    params.owner,
-    false,
-    TOKEN_2022_PROGRAM_ID,
-  );
+  const depositorQuoteAta = getAssociatedTokenAddressSync(USDC_MINT, params.owner, false, TOKEN_PROGRAM_ID);
+  const depositorShareAta = getAssociatedTokenAddressSync(shareMint, params.owner, false, TOKEN_2022_PROGRAM_ID);
 
   const createShareAtaIx = createAssociatedTokenAccountIdempotentInstruction(
     params.owner,
@@ -86,7 +108,6 @@ export async function buildMainnetVaultDepositTx(params: {
     TOKEN_2022_PROGRAM_ID,
   );
 
-  // blender_vaults::deposit (disc 5)
   const depositIx = new TransactionInstruction({
     programId: BLENDER_VAULTS_PID,
     keys: [
@@ -143,18 +164,8 @@ export async function buildMainnetVaultWithdrawTx(params: {
   const shortPerpPosition = new PublicKey(MAINNET_ACCOUNTS.shortPerpPosition);
   const shortReceiptVault = new PublicKey(MAINNET_ACCOUNTS.vaultShortReceiptVault);
 
-  const withdrawerQuoteAta = getAssociatedTokenAddressSync(
-    USDC_MINT,
-    params.owner,
-    false,
-    TOKEN_PROGRAM_ID,
-  );
-  const withdrawerShareAta = getAssociatedTokenAddressSync(
-    shareMint,
-    params.owner,
-    false,
-    TOKEN_2022_PROGRAM_ID,
-  );
+  const withdrawerQuoteAta = getAssociatedTokenAddressSync(USDC_MINT, params.owner, false, TOKEN_PROGRAM_ID);
+  const withdrawerShareAta = getAssociatedTokenAddressSync(shareMint, params.owner, false, TOKEN_2022_PROGRAM_ID);
 
   const createQuoteAtaIx = createAssociatedTokenAccountIdempotentInstruction(
     params.owner,
@@ -164,7 +175,6 @@ export async function buildMainnetVaultWithdrawTx(params: {
     TOKEN_PROGRAM_ID,
   );
 
-  // blender_vaults::withdraw (disc 6)
   const withdrawIx = new TransactionInstruction({
     programId: BLENDER_VAULTS_PID,
     keys: [
@@ -208,12 +218,181 @@ export async function buildMainnetVaultWithdrawTx(params: {
   return tx;
 }
 
+export async function buildMainnetCrankRebalanceTx(params: {
+  keeper: PublicKey;
+  connection: Connection;
+}): Promise<Transaction> {
+  const keeperQuoteAta = getAssociatedTokenAddressSync(USDC_MINT, params.keeper, false, TOKEN_PROGRAM_ID);
+  const createQuoteAtaIx = createAssociatedTokenAccountIdempotentInstruction(
+    params.keeper,
+    keeperQuoteAta,
+    params.keeper,
+    USDC_MINT,
+    TOKEN_PROGRAM_ID,
+  );
+
+  const crankIx = new TransactionInstruction({
+    programId: BLENDER_VAULTS_PID,
+    keys: [
+      { pubkey: params.keeper, isSigner: true, isWritable: false },
+      { pubkey: keeperQuoteAta, isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.blenderVault), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.vaultQuoteVault), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.vaultBaseVault), isSigner: false, isWritable: true },
+      { pubkey: USDC_MINT, isSigner: false, isWritable: false },
+      { pubkey: TOROSOL_MINT, isSigner: false, isWritable: false },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.venueMarket), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.venueBaseVault), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.venueQuoteVault), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.venuePerpVault), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.vaultPerpPosition), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.vaultLpPosition), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.shortPool), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.shortShareMint), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.shortQuoteVault), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.shortPerpPosition), isSigner: false, isWritable: true },
+      { pubkey: new PublicKey(MAINNET_ACCOUNTS.vaultShortReceiptVault), isSigner: false, isWritable: true },
+      { pubkey: BLENDER_VENUE_PID, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_2022_PROGRAM_ID, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_2022_PROGRAM_ID, isSigner: false, isWritable: false },
+    ],
+    data: encodeDiscOnly(7),
+  });
+
+  const { blockhash } = await params.connection.getLatestBlockhash('confirmed');
+  const tx = new Transaction().add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 15_000 }),
+    createQuoteAtaIx,
+    crankIx,
+  );
+  tx.recentBlockhash = blockhash;
+  tx.feePayer = params.keeper;
+  return tx;
+}
+
+export async function buildMainnetMintShortTx(params: {
+  owner: PublicKey;
+  connection: Connection;
+  quoteInAtoms: bigint;
+  minSharesOutAtoms: bigint;
+}): Promise<Transaction> {
+  const shortPool = new PublicKey(MAINNET_ACCOUNTS.shortPool);
+  const shortShareMint = new PublicKey(MAINNET_ACCOUNTS.shortShareMint);
+  const shortQuoteVault = new PublicKey(MAINNET_ACCOUNTS.shortQuoteVault);
+  const venueMarket = new PublicKey(MAINNET_ACCOUNTS.venueMarket);
+  const shortPerpPosition = new PublicKey(MAINNET_ACCOUNTS.shortPerpPosition);
+  const venuePerpVault = new PublicKey(MAINNET_ACCOUNTS.venuePerpVault);
+
+  const depositorQuoteAta = getAssociatedTokenAddressSync(USDC_MINT, params.owner, false, TOKEN_PROGRAM_ID);
+  const depositorShortAta = getAssociatedTokenAddressSync(shortShareMint, params.owner, false, TOKEN_2022_PROGRAM_ID);
+
+  const createShortAtaIx = createAssociatedTokenAccountIdempotentInstruction(
+    params.owner,
+    depositorShortAta,
+    params.owner,
+    shortShareMint,
+    TOKEN_2022_PROGRAM_ID,
+  );
+
+  const mintShortIx = new TransactionInstruction({
+    programId: BLENDER_VAULTS_PID,
+    keys: [
+      { pubkey: params.owner, isSigner: true, isWritable: false },
+      { pubkey: shortPool, isSigner: false, isWritable: true },
+      { pubkey: shortShareMint, isSigner: false, isWritable: true },
+      { pubkey: shortQuoteVault, isSigner: false, isWritable: true },
+      { pubkey: USDC_MINT, isSigner: false, isWritable: false },
+      { pubkey: depositorQuoteAta, isSigner: false, isWritable: true },
+      { pubkey: depositorShortAta, isSigner: false, isWritable: true },
+      { pubkey: venueMarket, isSigner: false, isWritable: true },
+      { pubkey: shortPerpPosition, isSigner: false, isWritable: true },
+      { pubkey: venuePerpVault, isSigner: false, isWritable: true },
+      { pubkey: BLENDER_VENUE_PID, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_2022_PROGRAM_ID, isSigner: false, isWritable: false },
+    ],
+    data: encodeU64Pair(1, params.quoteInAtoms, params.minSharesOutAtoms),
+  });
+
+  const { blockhash } = await params.connection.getLatestBlockhash('confirmed');
+  const tx = new Transaction().add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 220_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 15_000 }),
+    createShortAtaIx,
+    mintShortIx,
+  );
+  tx.recentBlockhash = blockhash;
+  tx.feePayer = params.owner;
+  return tx;
+}
+
+export async function buildMainnetBuyBinaryHedgeTx(params: {
+  owner: PublicKey;
+  connection: Connection;
+  collateralInAtoms: bigint;
+  buyPass: boolean;
+  minOutcomeOutAtoms: bigint;
+}): Promise<Transaction> {
+  const binaryMarket = new PublicKey(MAINNET_ACCOUNTS.binaryMarket);
+  const collateralEscrow = new PublicKey(MAINNET_ACCOUNTS.binaryCollateralEscrow);
+  const passMint = new PublicKey(MAINNET_ACCOUNTS.binaryPassMint);
+  const failMint = new PublicKey(MAINNET_ACCOUNTS.binaryFailMint);
+  const ammPassVault = new PublicKey(MAINNET_ACCOUNTS.binaryAmmPassVault);
+  const ammFailVault = new PublicKey(MAINNET_ACCOUNTS.binaryAmmFailVault);
+  const outcomeMint = params.buyPass ? passMint : failMint;
+
+  const traderQuoteAta = getAssociatedTokenAddressSync(USDC_MINT, params.owner, false, TOKEN_PROGRAM_ID);
+  const traderOutcomeAta = getAssociatedTokenAddressSync(outcomeMint, params.owner, false, TOKEN_PROGRAM_ID);
+
+  const createOutcomeAtaIx = createAssociatedTokenAccountIdempotentInstruction(
+    params.owner,
+    traderOutcomeAta,
+    params.owner,
+    outcomeMint,
+    TOKEN_PROGRAM_ID,
+  );
+
+  const buyIx = new TransactionInstruction({
+    programId: BLENDER_BINARY_PID,
+    keys: [
+      { pubkey: params.owner, isSigner: true, isWritable: false },
+      { pubkey: binaryMarket, isSigner: false, isWritable: true },
+      { pubkey: USDC_MINT, isSigner: false, isWritable: false },
+      { pubkey: collateralEscrow, isSigner: false, isWritable: true },
+      { pubkey: passMint, isSigner: false, isWritable: true },
+      { pubkey: failMint, isSigner: false, isWritable: true },
+      { pubkey: ammPassVault, isSigner: false, isWritable: true },
+      { pubkey: ammFailVault, isSigner: false, isWritable: true },
+      { pubkey: traderQuoteAta, isSigner: false, isWritable: true },
+      { pubkey: traderOutcomeAta, isSigner: false, isWritable: true },
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+    ],
+    data: encodeBuyOutcomeAmm(params.collateralInAtoms, params.buyPass, params.minOutcomeOutAtoms),
+  });
+
+  const { blockhash } = await params.connection.getLatestBlockhash('confirmed');
+  const tx = new Transaction().add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 15_000 }),
+    createOutcomeAtaIx,
+    buyIx,
+  );
+  tx.recentBlockhash = blockhash;
+  tx.feePayer = params.owner;
+  return tx;
+}
+
 export async function signAndSendWithWallet(
   wallet: Wallet,
   account: WalletAccount,
   tx: Transaction,
   connection: Connection,
+  action: ActionKind,
 ): Promise<string> {
+  await preflightCheck(connection, tx, action);
+
   const serialized = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
 
   const signAndSend = wallet.features['solana:signAndSendTransaction'] as
@@ -229,12 +408,16 @@ export async function signAndSendWithWallet(
     | undefined;
 
   if (signAndSend) {
-    const [out] = await signAndSend.signAndSendTransaction({
-      transaction: new Uint8Array(serialized),
-      account,
-      chain: 'solana:mainnet',
-    });
-    return encodeBase58(out.signature);
+    try {
+      const [out] = await signAndSend.signAndSendTransaction({
+        transaction: new Uint8Array(serialized),
+        account,
+        chain: 'solana:mainnet',
+      });
+      return encodeBase58(out.signature);
+    } catch (err) {
+      throw new Error(decodeMainnetError(err, undefined, action));
+    }
   }
 
   const signTx = wallet.features['solana:signTransaction'] as
@@ -250,35 +433,45 @@ export async function signAndSendWithWallet(
     | undefined;
 
   if (!signTx) {
-    throw new Error(`${wallet.name} does not expose solana:signAndSendTransaction or solana:signTransaction`);
+    throw new Error(`${wallet.name} does not expose Solana transaction signing.`);
   }
 
-  const [signed] = await signTx.signTransaction({
-    transaction: new Uint8Array(serialized),
-    account,
-    chain: 'solana:mainnet',
-  });
+  let signedBytes: Uint8Array;
+  try {
+    const [signed] = await signTx.signTransaction({
+      transaction: new Uint8Array(serialized),
+      account,
+      chain: 'solana:mainnet',
+    });
+    signedBytes = signed.signedTransaction;
+  } catch (err) {
+    throw new Error(decodeMainnetError(err, undefined, action));
+  }
 
-  // Prefer same-origin /api/send-tx when hosted on torosol.fun to avoid browser public RPC 403s
   if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
     try {
-      const b64 = Buffer.from(signed.signedTransaction).toString('base64');
+      const b64 = Buffer.from(signedBytes).toString('base64');
       const res = await fetch(`${window.location.origin}/api/send-tx`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ signedTxBase64: b64 }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { signature?: string };
-        if (data.signature) return data.signature;
+      const data = (await res.json().catch(() => ({}))) as { signature?: string; error?: string };
+      if (res.ok && data.signature) return data.signature;
+      if (data.error) throw new Error(decodeMainnetError(data.error, undefined, action));
+    } catch (err) {
+      if (err instanceof Error && !err.message.toLowerCase().includes('fetch')) {
+        throw err;
       }
-    } catch {
-      // Fall through to direct RPC broadcast
     }
   }
 
-  return connection.sendRawTransaction(signed.signedTransaction, {
-    skipPreflight: false,
-    preflightCommitment: 'confirmed',
-  });
+  try {
+    return await connection.sendRawTransaction(signedBytes, {
+      skipPreflight: false,
+      preflightCommitment: 'confirmed',
+    });
+  } catch (err) {
+    throw new Error(decodeMainnetError(err, undefined, action));
+  }
 }

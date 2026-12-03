@@ -16,9 +16,9 @@ export default defineConfig({
     include: [
       'buffer',
       '@solana/web3.js',
+      '@solana/spl-token',
       '@wallet-standard/app',
       'lucide-react',
-      'lightweight-charts',
     ],
   },
   build: {
@@ -27,7 +27,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          charts: ['lightweight-charts'],
           solana: ['@solana/web3.js', '@solana/spl-token', '@wallet-standard/app'],
         },
       },
