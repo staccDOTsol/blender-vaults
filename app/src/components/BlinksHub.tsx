@@ -126,8 +126,16 @@ export const BlinksHub: React.FC<BlinksHubProps> = ({
       instructionName: spec.instruction,
       estimatedCUs: spec.cuEstimate,
       tokenMints: [
-        { symbol: pair.baseSymbol, standard: 'Token-2022', address: pair.baseMint },
-        { symbol: pair.quoteSymbol, standard: 'Token-2022', address: pair.quoteMint },
+        {
+          symbol: pair.baseSymbol,
+          standard: pair.baseSymbol === 'toroSOL' ? 'Token-2022' : 'SPL',
+          address: pair.baseMint,
+        },
+        {
+          symbol: pair.quoteSymbol,
+          standard: pair.quoteSymbol === 'USDC' || pair.quoteSymbol === 'USDT' ? 'SPL' : 'Token-2022',
+          address: pair.quoteMint,
+        },
         { symbol: spec.mintSymbol, standard: 'Token-2022', address: spec.mintAddress },
       ],
       slippageBounds: 'Encoded in unsigned VersionedTransaction (<= 50 bps slippage)',

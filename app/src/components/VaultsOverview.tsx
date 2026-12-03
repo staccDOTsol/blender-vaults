@@ -339,7 +339,7 @@ export const VaultsOverview: React.FC<VaultsOverviewProps> = ({
             <strong className="text-amber">Crank Rebalance</strong> to earn the permissionless keeper bounty:
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-sm btn-crimson" onClick={() => onSimulatePriceShock(-6)}>
             Shock -6%
           </button>
