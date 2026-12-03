@@ -2,6 +2,7 @@ target/
 .anchor/
 node_modules/
 dist/
+state/
 formal/.lake/
 formal/build/
 .env

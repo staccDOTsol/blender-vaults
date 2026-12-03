@@ -32,6 +32,7 @@ done < <(
     \( -path './.git' -o -path './target' -o -path './**/target' \
        -o -path './node_modules' -o -path './**/node_modules' \
        -o -path './app/dist' -o -path './**/dist' \
+       -o -path './state' \
        -o -path './formal/.lake' -o -path './formal/build' \
        -o -path './.cache' \) -prune \
     -o -type f \
