@@ -143,7 +143,7 @@ fn world_backed_vault_standalone_lifecycle() {
 
     // AMM on PASS/FAIL, halted once World posts an indicative value
     send_as_ok(&mut svm, &[ix_seed_amm_v2(&LpAccounts { owner: alice.kp.pubkey(), market: v.market, owner_pass: ap, owner_fail: af, owner_lp: alp, token_program: TOKEN_2022_PROGRAM_ID }, 10, 6_000)], &alice.kp, "seed");
-    send_as_ok(&mut svm, &[ix_swap_v2(alice.kp.pubkey(), v.market, af, ap, TOKEN_2022_PROGRAM_ID, m.market, 1, false, 0)], &alice.kp, "swap while open");
+    send_as_ok(&mut svm, &[ix_swap_v2(alice.kp.pubkey(), v.market, af, ap, TOKEN_2022_PROGRAM_ID, m.market, 4, false, 1)], &alice.kp, "swap while open");
     send_as_ok(&mut svm, &[determine_ix(m.market, 10_000, true)], &creator, "indicative");
     let e = send_as_err(&mut svm, &[ix_swap_v2(alice.kp.pubkey(), v.market, af, ap, TOKEN_2022_PROGRAM_ID, m.market, 1, false, 0)], &alice.kp, "swap during indicative");
     assert!(e.contains(ERR_WORLD_RESOLVING), "{e}");

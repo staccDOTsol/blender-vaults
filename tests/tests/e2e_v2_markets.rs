@@ -216,12 +216,15 @@ fn reserves_follow_liquidity_decay_at_constant_price() {
     assert_eq!((ext.l0, ext.decay_span_secs), (10_000, DAY as u64));
 
     let mut last_inactive = 0u64;
-    for hours_left in [18i64, 12, 6, 1] {
+    // Each sync floors both reserves, so `y - x` can move by up to one base unit per sync, which
+    // moves z by 1/L and the price by at most phi(z)/L <= 0.4/L. Bound the drift by that, per sync.
+    for (k, hours_left) in [18i64, 12, 6, 1].into_iter().enumerate() {
         warp_clock(&mut e.svm, 100 + (24 - hours_left) as u64 * 9_000, T0 + DAY - hours_left * 3_600);
         send_tx_ok(&mut e.svm, &[ix_sync_liquidity(m.market)], &e.admin, &[&e.admin], "sync_liquidity");
         let pod = mkt_pod(&e, &m);
         let p = pool_price_bps(&pod);
-        assert!((p - p0).abs() < 2.0, "{hours_left}h left: {p} vs {p0} (L {})", pod.amm_liquidity_l);
+        let tol_bps = 1e4 * 0.4 * (k as f64 + 1.0) / pod.amm_liquidity_l as f64;
+        assert!((p - p0).abs() <= tol_bps.max(1.0), "{hours_left}h left: {p} vs {p0} (L {}, tol {tol_bps:.2})", pod.amm_liquidity_l);
         let expect_l = blender_math::decayed_liquidity(10_000, hours_left as u64 * 3_600, DAY as u64).unwrap();
         assert_eq!(pod.amm_liquidity_l, expect_l);
         let vp = read_token_balance(&e.svm, &pda_binary_amm_pass(&m.market).0);
