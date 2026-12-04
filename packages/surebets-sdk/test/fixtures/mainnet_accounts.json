@@ -1,0 +1,79 @@
+{
+ "about": "Real mainnet accounts read with read-only JSON-RPC by scripts/fetch-mainnet-fixtures.mjs; data is base64. Test input only.",
+ "rpc": "https://api.mainnet-beta.solana.com",
+ "fetchedAt": "2026-12-04T20:48:18.820Z",
+ "programAccountsSlot": 477513567,
+ "slot": 477513568,
+ "accounts": {
+  "HnmDxSe9Bmn1cw6LkEhPa46w3avycMMVxjRVjLqCsdDJ": {
+   "role": "program_account",
+   "owner": "55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen",
+   "lamports": 3210560,
+   "executable": false,
+   "data": "CyfXxp5P/pIeO2rL69Lw2B+GMgfyoY5S0zBnN2ucBoHaUXEc88rsLh47asvr0vDYH4YyB/KhjlLTMGc3a5wGgdpRcRzzyuwu3frubbGZrSTa9RWjMHyTUm2RLrmcFomhgOhkeXdGsD3G+nrzvtutOj1l82qryXQxsbvkwtL24OR8pgIDRS9dYYcM+jbM5EmAg0WjdUT6lmUHJtYS7u1N/EKjA5b2TX0KF4wabOiwCPwa2hMzjigcmzZyGTA1sEdvRqKieenxd0J8E+t+LK5rvAEQ+eWgai/pavXZqFkycFUCjxh4hzU+sjuIpHcaICnVADFv0vvCXG/MeVsxB3J4tgGP4ysY189SkeBva/9lxFlMzeoHd5GHRI7XZMISCf1Nwhus1b6jo38G3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8Aqc7cwlyl9DWspaCL5us1ixyc/FYfDiUrqzlthcc0/03MAQAAAAAAAABAQg8AAAAAAAIAAAAAAAAAK150HAAAAABra3ccAAAAALMBGmsAAAAAfToJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAgYAAP3+/wAAAAAA"
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+   "role": "usdc_mint",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 563953567918,
+   "executable": false,
+   "data": "AQAAAJj+huiNm+Lqi8HMpIeLKYjCQPUrhCS/tA7Rot3LXhmbVb3Pb1GoHAAGAQEAAABicKqKWcWUBbRShshncubNEm6bil06OFNtN/e0FOi2Zw=="
+  },
+  "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH": {
+   "role": "cash_mint",
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "lamports": 371876406,
+   "executable": false,
+   "data": "AQAAAPIzSpF8VuvqFsos+f72ekkrHW8gBFU/jniy4lvB7Wny8G48EwZ7AAAGAQEAAAC/a6Ld9Mheqr+KmMoF+FoLgVjfdsyxmowgkqSY8yF+UgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQMAIADCxVfvfgyL6/ghXl884xFBxmaSZMR5xLlk5z75keVAjgwAIADCxVfvfgyL6/ghXl884xFBxmaSZMR5xLlk5z75keVAjgYAAQABBABBAMLFV+9+DIvr+CFeXzzjEUHGZpJkxHnEuWTnPvmR5UCOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgBAACdsZ+RwA3XLEkSxsUDYUnnVsIm9YrmjGm0wiAbl3gVIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAEAAJ2xn5HADdcsSRLGxQNhSedWwib1iuaMabTCIBuXeBUil22Gq8VadpxI0zAAcEjAS6YMRZ4TvntlY61JfGfqIlhMAigAnbGfkcAN1yxJEsbFA2FJ51bCJvWK5oxptMIgG5d4FSKXbYarxVp2nEjTMABwSMBLpgxFnhO+e2VjrUl8Z+oiWBAAAAENBU0gEAAAAQ0FTSDIAAABodHRwczovL3Rva2VuLW1ldGFkYXRhLmJyaWRnZS54eXovc29sYW5hL2Nhc2guanNvbgAAAAA="
+  },
+  "A6BWxRTm4EJyVfxBBntDoi7H8G5fDfxzYRgzmc5iHZdK": {
+   "role": "collateral_escrow",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 1488440,
+   "executable": false,
+   "data": "xvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWH5dCF5pWyRzi2DDGEJm+HHUAQhd78tGJEv2CdBdVVRGYCEHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "2avHXujwvH1kTCnBddGEJFSpVC6zNZW6XPaYu8JyGFzh": {
+   "role": "pass_mint",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 1066800,
+   "executable": false,
+   "data": "AQAAAPl0IXmlbJHOLYMMYQmb4cdQBCF3vy0YkS/YJ0F1VVEZAgAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  "9MMAxrt4x3qmubioJU9eboSDb1gdvJMKBmtj2z64miqX": {
+   "role": "fail_mint",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 1066800,
+   "executable": false,
+   "data": "AQAAAPl0IXmlbJHOLYMMYQmb4cdQBCF3vy0YkS/YJ0F1VVEZAgAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  "51PuHS6wYoxtRHd3byvKMSPYF7kuwnGAMwimfXUJ3GZw": {
+   "role": "amm_pass_vault",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 1488440,
+   "executable": false,
+   "data": "F4wabOiwCPwa2hMzjigcmzZyGTA1sEdvRqKieenxd0L5dCF5pWyRzi2DDGEJm+HHUAQhd78tGJEv2CdBdVVRGQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "ApScFn3cPXkqSwA8kcDYTEERHn9kzDt58BVU14Q3iWN2": {
+   "role": "amm_fail_vault",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 1488440,
+   "executable": false,
+   "data": "fBPrfiyua7wBEPnloGov6Wr12ahZMnBVAo8YeIc1PrL5dCF5pWyRzi2DDGEJm+HHUAQhd78tGJEv2CdBdVVRGQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen": {
+   "role": "program",
+   "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+   "lamports": 833120,
+   "executable": true,
+   "data": "AgAAAOUOaFiipiqMNc4kAsw7TLr1N8l3BxZ6J5oAGAhZlifh"
+  },
+  "GR9762qCcujzRHrHLLYUnDP3N2hD7vxoorLUwRfuHayE": {
+   "role": "programdata_header_45_bytes",
+   "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+   "lamports": 2326015160,
+   "executable": false,
+   "data": "AwAAAMwtdhwAAAAAAR47asvr0vDYH4YyB/KhjlLTMGc3a5wGgdpRcRzzyuwu"
+  }
+ }
+}

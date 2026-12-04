@@ -1,0 +1,76 @@
+{
+  "name": "surebets-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for the blender_binary Solana program (55U6wiXKCSjh8YzN1hmcaag2cEmRKW7NXGVpC15dKwen) and the surebets.fun API: PDAs, account decoders, pm-AMM v2 quote math, instruction builders, LockEvent decoder, Earn helpers.",
+  "license": "Apache-2.0",
+  "author": "ANON",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/staccDOTsol/blender-vaults.git",
+    "directory": "packages/surebets-sdk"
+  },
+  "homepage": "https://github.com/staccDOTsol/blender-vaults/tree/blender-binary-v2/packages/surebets-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/staccDOTsol/blender-vaults/issues"
+  },
+  "keywords": [
+    "solana",
+    "web3.js",
+    "prediction-market",
+    "pm-amm",
+    "amm",
+    "surebets",
+    "blender",
+    "sdk"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:live": "SUREBETS_LIVE=1 NODE_USE_ENV_PROXY=1 vitest run test/live.test.ts",
+    "fixtures:mainnet": "NODE_USE_ENV_PROXY=1 node scripts/fetch-mainnet-fixtures.mjs",
+    "program:dump": "NODE_USE_ENV_PROXY=1 node scripts/dump-program.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@noble/hashes": "^1.4.0",
+    "buffer": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@solana/web3.js": "^1.95.0"
+  },
+  "devDependencies": {
+    "@solana/web3.js": "1.99.0",
+    "@types/node": "^22.20.7",
+    "litesvm": "1.6.3",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

@@ -1,0 +1,87 @@
+name: publish-npm
+
+# Publishes surebets-sdk and surebets-cli (packages/surebets-sdk, packages/surebets-cli).
+#   Release: bump both package.json versions to X.Y.Z, commit, then
+#            git tag sdk-vX.Y.Z && git push origin sdk-vX.Y.Z
+#   Rehearsal: run this workflow by hand (Actions > publish-npm > Run workflow); it defaults to
+#              npm publish --dry-run.
+# Needs the repository secret NPM_TOKEN (an npm automation or granular token with publish rights).
+on:
+  push:
+    tags: ['sdk-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'npm publish --dry-run only'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Tag matches both package versions
+        if: github.event_name == 'push'
+        run: |
+          tag="${GITHUB_REF_NAME#sdk-v}"
+          sdk=$(node -p "require('./packages/surebets-sdk/package.json').version")
+          cli=$(node -p "require('./packages/surebets-cli/package.json').version")
+          echo "tag $tag, surebets-sdk $sdk, surebets-cli $cli"
+          if [ "$tag" != "$sdk" ] || [ "$tag" != "$cli" ]; then
+            echo "::error::tag sdk-v$tag does not match package versions (sdk $sdk, cli $cli)"
+            exit 1
+          fi
+
+      - name: SDK install, typecheck
+        working-directory: packages/surebets-sdk
+        run: npm ci && npm run typecheck
+
+      - name: Deployed program bytes for the LiteSVM tests (best effort, read-only RPC)
+        working-directory: packages/surebets-sdk
+        continue-on-error: true
+        run: npm run program:dump
+
+      - name: SDK test, build
+        working-directory: packages/surebets-sdk
+        run: npm test && npm run build
+
+      - name: CLI install, typecheck, test, build
+        working-directory: packages/surebets-cli
+        run: npm ci && npm run typecheck && npm test && npm run build
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          if [ -z "$DRY_RUN" ] && [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::repository secret NPM_TOKEN is not set"
+            exit 1
+          fi
+          flags="--access public --ignore-scripts"
+          if [ -n "$DRY_RUN" ]; then flags="$flags --dry-run"; elif [ "$PRIVATE_REPO" != "true" ]; then flags="$flags --provenance"; fi
+          for p in surebets-sdk surebets-cli; do
+            v=$(node -p "require('./packages/$p/package.json').version")
+            if [ -z "$DRY_RUN" ] && npm view "$p@$v" version >/dev/null 2>&1; then
+              echo "$p@$v is already on npm, skipping"
+              continue
+            fi
+            (cd "packages/$p" && npm publish $flags)
+          done

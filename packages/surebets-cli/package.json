@@ -1,0 +1,52 @@
+{
+  "name": "surebets-cli",
+  "version": "0.1.0",
+  "description": "surebets: command line for the SUREBET site and the blender_binary Solana program. Live surebets feed, markets and pools read from chain, leaderboard, program hash verification, and Earn/lock transactions that are built and simulated (sending needs --keypair and --send plus a typed confirmation).",
+  "license": "Apache-2.0",
+  "author": "ANON",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/staccDOTsol/blender-vaults.git",
+    "directory": "packages/surebets-cli"
+  },
+  "homepage": "https://github.com/staccDOTsol/blender-vaults/tree/blender-binary-v2/packages/surebets-cli#readme",
+  "bugs": {
+    "url": "https://github.com/staccDOTsol/blender-vaults/issues"
+  },
+  "keywords": [
+    "solana",
+    "cli",
+    "prediction-market",
+    "surebets",
+    "arbitrage",
+    "pm-amm"
+  ],
+  "type": "module",
+  "bin": {
+    "surebets": "dist/cli.js",
+    "surebets-cli": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.95.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
