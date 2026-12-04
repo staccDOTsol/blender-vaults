@@ -147,10 +147,13 @@ pub fn handle_begin_lock(
 pub struct RecordLock {
     pub user: Signer,
 
+    /// Must hold an open lock (checked before `user_base`, which a cleared cursor no longer
+    /// names).
     #[account(
         mut,
         seeds = [LOCK_SEED, user.address().as_ref()],
-        bump = lock_cursor.bump
+        bump = lock_cursor.bump,
+        constraint = lock_cursor.active == 1 @ BinaryError::LockInactive
     )]
     pub lock_cursor: Account<LockCursor>,
 
@@ -172,7 +175,6 @@ pub fn handle_record_lock(ctx: &mut Context<RecordLock>) -> Result<()> {
         require!(height == 1, BinaryError::LockNotTopLevel);
     }
     let cursor = &ctx.accounts.lock_cursor;
-    require!(cursor.active == 1, BinaryError::LockInactive);
     let post_balance = ctx.accounts.user_base.amount();
     require!(post_balance > cursor.pre_balance, BinaryError::LockNoProfit);
     let event = LockEvent {

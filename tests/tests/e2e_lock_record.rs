@@ -246,7 +246,7 @@ fn record_without_begin_in_the_same_transaction_is_refused() {
 
     // no cursor at all
     let e = send_as_err(&mut svm, &[t.payout(5), t.record()], &t.kp, "record before any begin");
-    assert!(e.contains("blender") || e.contains("Error") || e.contains("Custom") || e.contains("Illegal"), "{e}");
+    assert!(e.contains("InstructionError(1, UninitializedAccount)"), "{e}");
     assert!(svm.get_account(&t.cursor()).is_none_or(|a| a.lamports == 0));
 
     // begin_lock alone leaves the cursor open with that transaction's balance
@@ -279,6 +279,10 @@ fn record_without_begin_in_the_same_transaction_is_refused() {
     assert_eq!(cursor_of(&svm, &t).pre_balance, pre);
     let meta = send_as_ok(&mut svm, &[t.begin(opp(5), 100 * USD, KIND_ATOMIC), t.payout(5), t.record()], &t.kp, "proper lock");
     assert_eq!(lock_events(&meta.logs)[0].profit, 5);
+
+    // and a recorded lock cannot be recorded again later
+    let e = send_as_err(&mut svm, &[t.payout(5), t.record()], &t.kp, "record after the lock closed");
+    assert!(e.contains(ERR_LOCK_INACTIVE), "{e}");
 }
 
 #[test]
