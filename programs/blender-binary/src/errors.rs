@@ -77,6 +77,19 @@ pub enum BinaryError {
     WrongPredicateKind,
     #[msg("World fallback is not open: settle_world is the only path before world_fallback_slot")]
     WorldFallbackNotOpen,
+    // ---- lock record (appended; earlier codes unchanged) ----
+    #[msg("Lock base mint must be USDC (SPL Token) or CASH (Token-2022) with its token program")]
+    LockBaseMint,
+    #[msg("Lock notional must be positive and kind 0 (ATOMIC) or 1 (RACE)")]
+    LockParamsInvalid,
+    #[msg("record_lock must be a top-level instruction")]
+    LockNotTopLevel,
+    #[msg("No top-level begin_lock for this user earlier in this transaction")]
+    LockNotBegun,
+    #[msg("Lock cursor has no open lock")]
+    LockInactive,
+    #[msg("Base balance did not rise since begin_lock")]
+    LockNoProfit,
 }
 
 #[inline]

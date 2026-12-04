@@ -126,6 +126,21 @@ pub struct OrderEvent {
     pub exec_slot: u64,
 }
 
+/// SUREBET lock record, logged by `record_lock` inside this program's own invocation.
+/// Wire layout (Borsh, 121 bytes with the discriminator), fixed by the web indexer:
+/// `sha256("event:LockEvent")[0..8] | user | opportunity | base_mint | notional u64 |
+/// profit u64 | kind u8`. `profit` is measured by the program (ATA balance after minus before).
+#[event]
+pub struct LockEvent {
+    pub user: anchor_lang::prelude::Address,
+    pub opportunity: [u8; 32],
+    pub base_mint: anchor_lang::prelude::Address,
+    pub notional: u64,
+    pub profit: u64,
+    /// 0 ATOMIC, 1 RACE
+    pub kind: u8,
+}
+
 #[event]
 pub struct WorldVaultEvent {
     pub binary_market: anchor_lang::prelude::Address,

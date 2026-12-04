@@ -277,4 +277,21 @@ pub mod blender_binary {
     pub fn settle_world(ctx: &mut Context<WorldSets>) -> Result<()> {
         handle_settle_world(ctx)
     }
+
+    // ---- SUREBET lock record for the leaderboard (instructions/lock.rs) ----
+
+    #[discrim = 32]
+    pub fn begin_lock(
+        ctx: &mut Context<BeginLock>,
+        opportunity: [u8; 32],
+        notional: u64,
+        kind: u8,
+    ) -> Result<()> {
+        handle_begin_lock(ctx, opportunity, notional, kind)
+    }
+
+    #[discrim = 33]
+    pub fn record_lock(ctx: &mut Context<RecordLock>) -> Result<()> {
+        handle_record_lock(ctx)
+    }
 }

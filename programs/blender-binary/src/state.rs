@@ -258,6 +258,41 @@ const _: () = {
     assert!(core::mem::size_of::<PendingOrder>() == 184);
 };
 
+/// SUREBET lock record (`instructions/lock.rs`): per-user cursor PDA `["lock", user]`.
+pub const LOCK_SEED: &[u8] = b"lock";
+pub const LOCK_KIND_ATOMIC: u8 = 0;
+pub const LOCK_KIND_RACE: u8 = 1;
+/// USDC (SPL Token), one of the two lock base mints; the other is World's CASH (Token-2022).
+pub const USDC_MINT: Address =
+    anchor_lang::address!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+pub const SPL_TOKEN_PROGRAM_ID: Address =
+    anchor_lang::address!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+
+/// Written by `begin_lock`, consumed and cleared by `record_lock` in the same transaction.
+/// Created on the user's first `begin_lock` (the user pays the rent) and reused afterwards.
+#[account]
+pub struct LockCursor {
+    pub user: Address,
+    /// The user's canonical ATA of `base_mint`, validated by `begin_lock`.
+    pub base_ata: Address,
+    pub base_mint: Address,
+    pub opportunity: [u8; 32],
+    /// `base_ata` balance when `begin_lock` ran.
+    pub pre_balance: u64,
+    pub notional: u64,
+    /// `LOCK_KIND_ATOMIC` or `LOCK_KIND_RACE`.
+    pub kind: u8,
+    /// 1 from `begin_lock` until `record_lock` clears it.
+    pub active: u8,
+    pub bump: u8,
+    pub _pad: [u8; 5],
+}
+
+const _: () = {
+    assert!(core::mem::size_of::<LockCursor>() == 152);
+    assert!(core::mem::align_of::<LockCursor>() <= 8);
+};
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug)]
 pub struct MarketExtParams {
     pub quoter: Address,

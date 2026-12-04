@@ -8,6 +8,7 @@
 
 pub mod ix;
 pub mod ix_v2;
+pub mod lock;
 pub mod world;
 
 use bytemuck::{Pod, Zeroable};
