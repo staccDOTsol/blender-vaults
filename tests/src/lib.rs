@@ -7,6 +7,7 @@
 //! - Transaction submission, CU logging, Clock warping, and Custom error assertions
 
 pub mod ix;
+pub mod ix_v2;
 pub mod world;
 
 use bytemuck::{Pod, Zeroable};
@@ -103,6 +104,18 @@ pub fn new_svm_with_all_programs() -> LiteSVM {
     load_program_so(&mut svm, BLENDER_VENUE_ID, "blender_venue.so");
     load_program_so(&mut svm, BLENDER_BINARY_ID, "blender_binary.so");
     load_program_so(&mut svm, BLENDER_VAULTS_ID, "blender_vaults.so");
+    svm
+}
+
+/// Path of a compiled program under `target/deploy` (None if not built).
+pub fn deployed_so(so_name: &str) -> Option<PathBuf> {
+    let p = workspace_root().join("target").join("deploy").join(so_name);
+    p.exists().then_some(p)
+}
+
+pub fn new_svm_with_binary_only() -> LiteSVM {
+    let mut svm = LiteSVM::new();
+    load_program_so(&mut svm, BLENDER_BINARY_ID, "blender_binary.so");
     svm
 }
 

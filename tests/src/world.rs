@@ -229,6 +229,7 @@ pub fn world_ix(roster: &[(Pubkey, bool, bool)], data: &[u8]) -> Instruction {
 
 /// Sends with `payer` signing for real and every other required signer left as a default
 /// signature (sigverify is off in the World harness). Used to sign as World's operator.
+#[allow(clippy::result_large_err)]
 pub fn send_as(
     svm: &mut LiteSVM,
     ixs: &[Instruction],
@@ -537,4 +538,31 @@ pub fn burn_worthless_ix(market: Pubkey, mint: Pubkey, token_account: Pubkey, ow
         ],
         &world::IX_BURN_WORTHLESS_OUTCOME,
     )
+}
+
+/// World harness plus the SBF build of `blender_binary` (needs `target/deploy/blender_binary.so`).
+pub fn new_world_svm_with_binary() -> (LiteSVM, WorldFixtures) {
+    let (mut svm, fx) = new_world_svm();
+    crate::load_program_so(&mut svm, crate::BLENDER_BINARY_ID, "blender_binary.so");
+    (svm, fx)
+}
+
+/// A wallet that obtained World YES/NO through a (simulated) DFlow-orchestrated split:
+/// the split authority is impersonated, as only DFlow can sign for it on mainnet.
+pub struct WorldWallet {
+    pub kp: Keypair,
+    pub cash: Pubkey,
+    pub yes: Pubkey,
+    pub no: Pubkey,
+}
+
+pub fn world_wallet_with_sets(svm: &mut LiteSVM, payer: &Keypair, m: &WorldMarketFx, raw_sets: u64, extra_cash: u64) -> WorldWallet {
+    let kp = crate::funded_keypair(svm, 5_000_000_000);
+    let a = create_atas(svm, payer, &kp.pubkey(), &[CASH_MINT, m.yes_mint, m.no_mint]);
+    credit_tokens(svm, &a[0], &CASH_MINT, raw_sets + extra_cash);
+    if raw_sets > 0 {
+        let r = split_roster(kp.pubkey(), m, a[0], a[1], a[2], SPLIT_EXTRA);
+        send_as_ok(svm, &[world_ix(&r, &world::amount_ix_data(world::IX_SPLIT, raw_sets))], &kp, "wallet split (authority impersonated)");
+    }
+    WorldWallet { kp, cash: a[0], yes: a[1], no: a[2] }
 }

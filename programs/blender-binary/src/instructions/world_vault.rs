@@ -221,6 +221,16 @@ pub fn handle_init_world_market(
         require!(gvault == wm.vault, BinaryError::WorldAccountMismatch);
         (WORLD_KIND_GROUP_MEMBER, *group_view.address())
     } else {
+        // A standalone market settles from its own vault PDA; a group member passed without
+        // its group would later fail every merge and redeem, so refuse it here.
+        let (own_vault, _) = anchor_lang::cpi::find_program_address(
+            &[b"settlement_vault", market_bytes.as_ref()],
+            &PREDICT_PROGRAM_ID,
+        );
+        require!(
+            own_vault.to_bytes() == wm.vault,
+            BinaryError::WorldAccountMismatch
+        );
         (WORLD_KIND_STANDALONE, Address::default())
     };
 

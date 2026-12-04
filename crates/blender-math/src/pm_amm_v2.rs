@@ -10,7 +10,9 @@
 //!
 //! All integer, `no_std`, rounding in favour of the pool. Prices are WAD (`10^9`).
 
-use crate::pm_amm::{gaussian_pm_amm_invariant_wad, gaussian_pm_amm_prob_pass_wad, normal_cdf_wad};
+use crate::pm_amm::{
+    gaussian_pm_amm_invariant_wad, gaussian_pm_amm_prob_pass_wad, normal_cdf_wad, normal_pdf_wad,
+};
 use crate::u256::{mul_div_ceil_u128, mul_div_ceil_u64, mul_div_floor_u128};
 use crate::{MathError, MathResult, BPS, WAD, WAD_U128};
 
@@ -53,8 +55,12 @@ pub struct GaussianSeed {
 }
 
 /// Reserves for a fresh Gaussian pool holding `pairs` PASS and `pairs` FAIL that opens at
-/// `prob_pass_bps`: the long side keeps all `pairs`, the short side `pairs - round(L |z|)`,
-/// `L = pairs` unless `pairs * |z|` would empty the short side (then `L = (pairs - 1) / |z|`).
+/// `prob_pass_bps`: `y - x = L * Phi^-1(p)`, the long side keeps all `pairs`, the short side
+/// `pairs - round(L |z|)`. `L = pairs` (the v1 convention `L0 = pairs`) whenever that keeps the
+/// pool on or above the zero-invariant curve (`|z| Phi(|z|) + phi(z) <= 1`, i.e. about
+/// `0.184 <= p <= 0.816`); beyond that `L = pairs / (|z| Phi(|z|) + phi(z))`, which puts the
+/// pool exactly on `F = 0`, so the whole price range stays reachable and the short side never
+/// collapses to a token or two.
 pub fn gaussian_seed_reserves(pairs: u64, prob_pass_bps: u16) -> MathResult<GaussianSeed> {
     if pairs < 2 || prob_pass_bps == 0 || prob_pass_bps as u64 >= BPS {
         return Err(MathError::InvalidInput);
@@ -70,16 +76,13 @@ pub fn gaussian_seed_reserves(pairs: u64, prob_pass_bps: u16) -> MathResult<Gaus
     }
     let a = z.unsigned_abs();
     let n = pairs as u128;
-    let max_d = n - 1;
-    let mut l = n;
-    let mut d = (n * a + WAD_U128 / 2) / WAD_U128;
-    if d > max_d {
-        l = max_d * WAD_U128 / a;
-        if l == 0 {
-            return Err(MathError::InsufficientLiquidity);
-        }
-        d = ((l * a + WAD_U128 / 2) / WAD_U128).min(max_d);
+    // g = |z| Phi(|z|) + phi(z), WAD.
+    let g = a * normal_cdf_wad(a as i128) as u128 / WAD_U128 + normal_pdf_wad(z) as u128;
+    let l = if g <= WAD_U128 { n } else { n * WAD_U128 / g };
+    if l == 0 {
+        return Err(MathError::InsufficientLiquidity);
     }
+    let d = ((l * a + WAD_U128 / 2) / WAD_U128).min(n - 1);
     let short = (n - d) as u64;
     let (r_pass, r_fail) = if z > 0 { (short, pairs) } else { (pairs, short) };
     Ok(GaussianSeed {
@@ -332,8 +335,14 @@ mod tests {
                 // |dp| <= phi / L + CDF step: under 1 bp for L >= 1000 here.
                 let tol = 0.5 + 4_000.0 / s.liquidity_l as f64;
                 assert!((got - bps as f64).abs() <= tol, "pairs {pairs} bps {bps}: opened at {got}");
-                if pairs >= 10_000 && (2_000..=8_000).contains(&bps) {
+                if (2_000..=8_000).contains(&bps) {
                     assert_eq!(s.liquidity_l, pairs, "L0 = pairs when it fits");
+                } else {
+                    // on the zero-invariant curve: the short side keeps real inventory
+                    let short = s.r_pass.min(s.r_fail);
+                    assert!(short * 100 >= pairs, "pairs {pairs} bps {bps}: short side {short}");
+                    let f = gaussian_pm_amm_invariant_wad(s.r_pass, s.r_fail, s.liquidity_l).unwrap();
+                    assert!(f.unsigned_abs() <= 2 * WAD_U128 + s.liquidity_l as u128 * 10, "F = {f}");
                 }
             }
         }
@@ -409,4 +418,43 @@ mod tests {
         assert_eq!(shrink_pro_rata(1_000, 250, 1_000).unwrap(), 750);
         assert_eq!(grow_pro_rata(1_000, 1, 3).unwrap(), 1_333);
     }
+
+    /// Speed-bump economics on the real curve (the LiteSVM version needs the SBF build):
+    /// fair value jumps 0.62 -> 0.70 at slot s, the taker sees it at s, the quoter re-centers
+    /// at s + D. A committed order executes at s + d against the state of that slot.
+    #[test]
+    fn informed_taker_edge_vanishes_when_bump_covers_latency() {
+        let s = gaussian_seed_reserves(100_000, 6_200).unwrap();
+        let (fee, fair) = (100u16, 0.70f64);
+        let pnl = |x: u64, y: u64, fail_in: u64| -> f64 {
+            let q = gaussian_pm_amm_swap_exact_in(fail_in, y, x, s.liquidity_l, fee).unwrap();
+            q.amount_out as f64 * fair - fail_in as f64 * (1.0 - fair)
+        };
+        // quoter re-centering: sell FAIL until the pool shows 0.70
+        let (mut lo, mut hi) = (1u64, 200_000u64);
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            let q = gaussian_pm_amm_swap_exact_in(mid, s.r_fail, s.r_pass, s.liquidity_l, fee).unwrap();
+            if price_after_swap_wad(false, &q, s.liquidity_l).unwrap() < 700_000_000 {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        let rq = gaussian_pm_amm_swap_exact_in(lo, s.r_fail, s.r_pass, s.liquidity_l, fee).unwrap();
+        let (x_after, y_after) = (rq.new_r_out, rq.new_r_in);
+        for d in 0u64..=4 {
+            for latency in 1u64..=3 {
+                // execution sees the requote iff it lands no earlier than the requote
+                let (x, y) = if d >= latency { (x_after, y_after) } else { (s.r_pass, s.r_fail) };
+                let edge = pnl(x, y, 2_000);
+                if d >= latency {
+                    assert!(edge <= 0.0, "d {d} D {latency}: {edge}");
+                } else {
+                    assert!(edge > 100.0, "d {d} D {latency}: stale quote should pay {edge}");
+                }
+            }
+        }
+    }
 }
+
