@@ -75,6 +75,8 @@ pub enum BinaryError {
     PoolNotEmpty,
     #[msg("Wrong predicate kind for this instruction")]
     WrongPredicateKind,
+    #[msg("World fallback is not open: settle_world is the only path before world_fallback_slot")]
+    WorldFallbackNotOpen,
 }
 
 #[inline]

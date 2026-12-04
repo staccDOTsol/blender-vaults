@@ -336,6 +336,24 @@ pub struct WorldLink {
     pub vault: Pubkey,
 }
 
+/// Slot schedule of a World-backed market: trading until `mint_end_slot`, World expected to
+/// resolve by `expected_resolution_slot`, fallback from `expected_resolution_slot +
+/// fallback_grace_slots`, decider fallback until `decide_end_slot`, void after it.
+#[derive(Clone, Copy, Debug)]
+pub struct WorldSchedule {
+    pub mint_end_slot: u64,
+    pub expected_resolution_slot: u64,
+    pub fallback_grace_slots: u64,
+    pub decide_end_slot: u64,
+    pub expiry_ts: i64,
+}
+
+impl WorldSchedule {
+    pub fn fallback_slot(&self) -> u64 {
+        self.expected_resolution_slot + self.fallback_grace_slots
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn ix_init_world_market(
     creator: Pubkey,
@@ -343,9 +361,7 @@ pub fn ix_init_world_market(
     market_id: u64,
     link: &WorldLink,
     unit: u64,
-    mint_end_slot: u64,
-    decide_end_slot: u64,
-    expiry_ts: i64,
+    sched: &WorldSchedule,
     fee_bps: u16,
     p: &ExtParams,
 ) -> Instruction {
@@ -353,10 +369,12 @@ pub fn ix_init_world_market(
     let mut d = vec![25u8];
     d.extend_from_slice(&market_id.to_le_bytes());
     d.extend_from_slice(&unit.to_le_bytes());
-    d.extend_from_slice(&mint_end_slot.to_le_bytes());
-    d.extend_from_slice(&decide_end_slot.to_le_bytes());
-    d.extend_from_slice(&expiry_ts.to_le_bytes());
+    d.extend_from_slice(&sched.mint_end_slot.to_le_bytes());
+    d.extend_from_slice(&sched.decide_end_slot.to_le_bytes());
+    d.extend_from_slice(&sched.expiry_ts.to_le_bytes());
     d.extend_from_slice(&fee_bps.to_le_bytes());
+    d.extend_from_slice(&sched.expected_resolution_slot.to_le_bytes());
+    d.extend_from_slice(&sched.fallback_grace_slots.to_le_bytes());
     p.encode(&mut d);
     ix(
         vec![
@@ -493,7 +511,7 @@ pub fn ix_unwrap_world(user: Pubkey, market: Pubkey, link: &WorldLink, user_worl
 
 // ------------------------------------------------------------------- pod mirrors ----
 
-/// Mirror of `blender_binary::state::MarketExt` (456 bytes after the discriminator).
+/// Mirror of `blender_binary::state::MarketExt` (464 bytes after the discriminator).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct MarketExtPod {
@@ -519,6 +537,7 @@ pub struct MarketExtPod {
     pub cap_used: u64,
     pub lp_fees_pass: u64,
     pub lp_fees_fail: u64,
+    pub world_fallback_slot: u64,
     pub bump_slots: u16,
     pub order_ttl_slots: u16,
     pub protocol_fee_share_bps: u16,
@@ -527,7 +546,7 @@ pub struct MarketExtPod {
     pub lp_mint_bump: u8,
     pub _pad: [u8; 7],
 }
-const _: () = assert!(core::mem::size_of::<MarketExtPod>() == 456);
+const _: () = assert!(core::mem::size_of::<MarketExtPod>() == 464);
 
 /// `BinaryMarket::_pad` decoding (payout bps, flags, extensions used).
 pub fn payout_pass_bps(m: &crate::BinaryMarketPod) -> u16 {
@@ -545,4 +564,31 @@ pub fn pool_price_bps(m: &crate::BinaryMarketPod) -> f64 {
     blender_math::gaussian_pm_amm_prob_pass_wad(m.amm_pass_reserve, m.amm_fail_reserve, m.amm_liquidity_l)
         .unwrap() as f64
         / 1e5
+}
+
+/// `redeem_settled` (discriminator 9) for a World-backed market: the legacy account list plus
+/// the other outcome mint as remaining account 0 (pro-rata check against the CASH escrow).
+#[allow(clippy::too_many_arguments)]
+pub fn ix_redeem_settled_world(
+    holder: Pubkey,
+    market: Pubkey,
+    redeemed_mint: Pubkey,
+    other_mint: Pubkey,
+    holder_outcome: Pubkey,
+    holder_cash: Pubkey,
+    amount: u64,
+) -> Instruction {
+    let mut ix = crate::ix::ix_binary_redeem_settled(
+        holder,
+        market,
+        CASH_MINT,
+        world_ata(&market, &CASH_MINT),
+        redeemed_mint,
+        holder_outcome,
+        holder_cash,
+        TOKEN_2022_PROGRAM_ID,
+        amount,
+    );
+    ix.accounts.push(AccountMeta::new_readonly(other_mint, false));
+    ix
 }

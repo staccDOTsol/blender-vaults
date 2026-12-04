@@ -16,8 +16,9 @@ use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 #[allow(unused_imports)]
 use anchor_spl::{associated_token, mint, token};
 use blender_math::world::{
-    self as w, required_split_reserve, MergeAccounts, MergeGroupMemberAccounts,
-    RedeemOutcomeAccounts, RedeemOutcomeGroupMemberAccounts, SplitAccounts,
+    self as w, required_split_reserve, world_fallback_slot, world_unwrap_needs_market,
+    MergeAccounts, MergeGroupMemberAccounts, RedeemOutcomeAccounts,
+    RedeemOutcomeGroupMemberAccounts, SplitAccounts,
 };
 use blender_math::can_mint_at_slot;
 use blender_math::world::side_payout;
@@ -182,9 +183,15 @@ pub struct InitWorldMarketParams {
     pub market_id: u64,
     pub unit_collateral: u64,
     pub mint_end_slot: u64,
+    /// Must be after `expected_resolution_slot + fallback_grace_slots`: the decider fallback
+    /// window is `[world_fallback_slot, decide_end_slot]`, void comes after it.
     pub decide_end_slot: u64,
     pub expiry_ts: i64,
     pub amm_fee_bps: u16,
+    /// Slot by which World is expected to have resolved the market (>= `mint_end_slot`).
+    pub expected_resolution_slot: u64,
+    /// Grace after that, `MIN_WORLD_FALLBACK_GRACE_SLOTS..=MAX_WORLD_FALLBACK_GRACE_SLOTS`.
+    pub fallback_grace_slots: u64,
     pub ext: MarketExtParams,
 }
 
@@ -204,6 +211,13 @@ pub fn handle_init_world_market(
     let clock = Clock::get()?;
     blender_math::validate_slot_window(clock.slot, params.mint_end_slot, params.decide_end_slot)
         .map_err(map_math_err)?;
+    let fallback_slot = world_fallback_slot(
+        params.mint_end_slot,
+        params.decide_end_slot,
+        params.expected_resolution_slot,
+        params.fallback_grace_slots,
+    )
+    .map_err(|_| BinaryError::InvalidSlotWindow)?;
 
     let wm = require_world_open(ctx.accounts.world_market.account())?;
     require!(
@@ -308,6 +322,7 @@ pub fn handle_init_world_market(
     ext.yes_escrow = yes_escrow;
     ext.no_escrow = no_escrow;
     ext.world_kind = kind;
+    ext.world_fallback_slot = fallback_slot;
     ext.bump = bumps.3;
     ext.lp_mint_bump = bumps.4;
     Ok(())
@@ -734,7 +749,11 @@ pub struct WrapWorld {
     pub token_program: Interface<TokenInterface>,
 }
 
-fn validate_wrap(ctx: &Context<WrapWorld>, is_yes: bool) -> Result<()> {
+/// Shared checks for `wrap_world` / `unwrap_world`. Before `world_fallback_slot` both need an
+/// unsettled vault and a live, undetermined World market. From that slot on wrapping is closed
+/// and unwrapping needs neither: PASS/FAIL holders can always take the escrowed World tokens
+/// back (World `Market` not read), settled or not, whatever happened on World's side.
+fn validate_wrap(ctx: &Context<WrapWorld>, is_yes: bool, unwrap: bool) -> Result<()> {
     let a = &ctx.accounts;
     let (wmint, escrow, omint) = if is_yes {
         (&a.ext.world_yes_mint, &a.ext.yes_escrow, &a.binary_market.pass_mint)
@@ -753,6 +772,15 @@ fn validate_wrap(ctx: &Context<WrapWorld>, is_yes: bool) -> Result<()> {
         !anchor_lang::address_eq(a.user_world.address(), escrow),
         BinaryError::AliasedAccounts
     );
+    require!(
+        a.binary_market.predicate_kind == PREDICATE_WORLD_BACKED && a.binary_market.has_ext(),
+        BinaryError::WrongPredicateKind
+    );
+    let slot = Clock::get()?.slot;
+    if !world_unwrap_needs_market(slot, a.ext.world_fallback_slot) {
+        require!(unwrap, BinaryError::MintWindowClosed);
+        return Ok(());
+    }
     require_world_backed(&a.binary_market)?;
     let wm = read_world_market(a.world_market.account())?;
     require!(wm.determined_at_slot == 0, BinaryError::WorldResolving);
@@ -762,7 +790,7 @@ fn validate_wrap(ctx: &Context<WrapWorld>, is_yes: bool) -> Result<()> {
 /// `amount` PASS (`is_yes`) or FAIL for `amount * unit` raw World YES or NO.
 pub fn handle_wrap_world(ctx: &mut Context<WrapWorld>, amount: u64, is_yes: bool) -> Result<()> {
     require!(amount > 0, BinaryError::ZeroAmount);
-    validate_wrap(ctx, is_yes)?;
+    validate_wrap(ctx, is_yes, false)?;
     let raw = raw_amount(amount, ctx.accounts.binary_market.unit_collateral)?;
     ctx.accounts.binary_market.acquire_lock()?;
     let got = transfer_in_delta(
@@ -809,7 +837,7 @@ pub fn handle_wrap_world(ctx: &mut Context<WrapWorld>, amount: u64, is_yes: bool
 /// Burns `amount` PASS (`is_yes`) or FAIL and returns `amount * unit` raw World YES or NO.
 pub fn handle_unwrap_world(ctx: &mut Context<WrapWorld>, amount: u64, is_yes: bool) -> Result<()> {
     require!(amount > 0, BinaryError::ZeroAmount);
-    validate_wrap(ctx, is_yes)?;
+    validate_wrap(ctx, is_yes, true)?;
     require!(
         anchor_lang::address_eq(ctx.accounts.user_outcome.owner(), ctx.accounts.user.address()),
         BinaryError::UnauthorizedDecider
@@ -850,7 +878,9 @@ pub fn handle_unwrap_world(ctx: &mut Context<WrapWorld>, amount: u64, is_yes: bo
 
 // ----------------------------------------------------------------------- settle ----
 
-/// Permissionless once World has determined the market: the market PDA redeems its escrowed
+/// Permissionless once World has determined the market, and the only settlement path before
+/// `world_fallback_slot` (after it, it stays open until the decider / void fallback settles
+/// first; whichever settles first wins). The market PDA redeems its escrowed
 /// YES and NO (skipping a zero-value side, which World refuses with `OutcomeIsWorthless`),
 /// checks the CASH received against the value read from the `Market` account (the
 /// `PREDICATE_WORLD_MARKET` reader as a consistency check), requires the CASH escrow to cover

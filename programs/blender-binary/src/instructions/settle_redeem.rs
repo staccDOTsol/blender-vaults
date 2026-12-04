@@ -1,6 +1,9 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
-use blender_math::{can_decide_at_slot, world::required_split_reserve, world::side_payout};
+use blender_math::can_decide_at_slot;
+use blender_math::world::{
+    haircut_payout, required_split_reserve, side_payout, world_settle_path_open, WorldSettlePath,
+};
 
 use crate::errors::{map_math_err, BinaryError};
 use crate::events::{
@@ -8,11 +11,12 @@ use crate::events::{
 };
 use crate::oracle::evaluate_oracle_predicate;
 use crate::state::{
-    BinaryMarket, DECISION_FAIL, DECISION_PASS, DECISION_SPLIT, DEFAULT_MAX_EXTENSION_SLOTS,
-    MAX_DECIDE_EXTENSIONS, PREDICATE_AUTHORITY_DECIDER, PREDICATE_WORLD_BACKED,
-    PREDICATE_WORLD_MARKET, VOID_PAYOUT_BPS,
+    read_market_ext, BinaryMarket, DECISION_FAIL, DECISION_PASS, DECISION_SPLIT,
+    DEFAULT_MAX_EXTENSION_SLOTS, MAX_DECIDE_EXTENSIONS, PREDICATE_AUTHORITY_DECIDER,
+    PREDICATE_WORLD_BACKED, PREDICATE_WORLD_MARKET, VOID_PAYOUT_BPS,
 };
 use crate::token_util::{burn_direct, transfer_out_signed};
+use crate::token_util::raw_mint_supply;
 use crate::world_cpi::{world_final_yes_bps, world_market_closed};
 
 /// `source` in `BinaryPayoutRecordedEvent`.
@@ -268,7 +272,41 @@ pub fn handle_redeem_settled(ctx: &mut Context<RedeemSettled>, amount: u64) -> R
     );
 
     let unit_coll = ctx.accounts.binary_market.unit_collateral;
-    let payout = side_payout(amount, unit_coll, side_bps).map_err(map_math_err)?;
+    let mut payout = side_payout(amount, unit_coll, side_bps).map_err(map_math_err)?;
+    if ctx.accounts.binary_market.predicate_kind == PREDICATE_WORLD_BACKED {
+        // The CASH escrow of a World-backed market is filled by `settle_world`; a fallback
+        // settlement (decider or void) may find it short or empty (frozen, never redeemed).
+        // Pay pro rata against every outstanding PASS/FAIL claim, never first come first
+        // served; holders can always `unwrap_world` instead. Remaining account 0: the other
+        // outcome mint.
+        let rem = ctx.remaining_accounts();
+        let other = if is_pass {
+            ctx.accounts.binary_market.fail_mint
+        } else {
+            ctx.accounts.binary_market.pass_mint
+        };
+        require!(
+            !rem.is_empty() && anchor_lang::address_eq(rem[0].address(), &other),
+            BinaryError::WorldAccountMismatch
+        );
+        let other_supply = raw_mint_supply(&rem[0], &ctx.accounts.binary_market.token_program)?;
+        let this_supply = ctx.accounts.winning_mint.supply();
+        let (pass_supply, fail_supply) = if is_pass {
+            (this_supply, other_supply)
+        } else {
+            (other_supply, this_supply)
+        };
+        let pass_bps = ctx
+            .accounts
+            .binary_market
+            .side_payout_bps(true)
+            .ok_or(BinaryError::NotSettled)?;
+        let required = required_split_reserve(pass_supply, fail_supply, unit_coll, pass_bps)
+            .map_err(map_math_err)?;
+        payout = haircut_payout(payout, ctx.accounts.collateral_escrow.amount(), required)
+            .map_err(map_math_err)?;
+        require!(payout > 0, BinaryError::BackingViolation);
+    }
     require!(
         ctx.accounts.collateral_escrow.amount() >= payout,
         BinaryError::MathOverflow
@@ -338,9 +376,10 @@ pub struct DecideAuthoritySplit {
 
 /// Scalar decision by the stored decider (`DECISION_SPLIT`, `payout_pass_bps`).
 /// * `PREDICATE_AUTHORITY_DECIDER`: inside `[mint_end_slot, decide_end_slot]`.
-/// * `PREDICATE_WORLD_BACKED` fallback: only once the World market account is closed
-///   (remaining accounts: `[world_market, collateral_escrow, pass_mint, fail_mint]`), and the
-///   escrow must cover every outstanding PASS and FAIL at the posted value.
+/// * `PREDICATE_WORLD_BACKED` time-limited fallback: inside
+///   `[ext.world_fallback_slot, decide_end_slot]` if `settle_world` has not settled it, for any
+///   reason; the World `Market` is not read. Remaining account 0: the market's `MarketExt`.
+///   Redemptions then pay pro rata from the CASH escrow, and `unwrap_world` stays open.
 pub fn handle_decide_authority_split(
     ctx: &mut Context<DecideAuthoritySplit>,
     payout_pass_bps: u16,
@@ -372,11 +411,18 @@ pub fn handle_decide_authority_split(
             );
         }
         PREDICATE_WORLD_BACKED => {
+            require!(!rem.is_empty(), BinaryError::ExtRequired);
+            let ext = read_market_ext(&rem[0], ctx.accounts.binary_market.address())?;
             require!(
-                clock.slot >= ctx.accounts.binary_market.mint_end_slot,
-                BinaryError::DecideWindowClosed
+                world_settle_path_open(
+                    WorldSettlePath::DeciderSplit,
+                    clock.slot,
+                    ext.world_fallback_slot,
+                    ctx.accounts.binary_market.decide_end_slot,
+                    false,
+                ),
+                BinaryError::WorldFallbackNotOpen
             );
-            require_world_closed_and_covered(&ctx.accounts.binary_market, rem, payout_pass_bps)?;
         }
         _ => return Err(BinaryError::InvalidPredicate.into()),
     }
@@ -396,31 +442,6 @@ pub fn handle_decide_authority_split(
     Ok(())
 }
 
-/// `[world_market, collateral_escrow, pass_mint, fail_mint]`: World market closed, escrow
-/// covers every outstanding PASS/FAIL at `pass_bps`.
-fn require_world_closed_and_covered(
-    mkt: &BinaryMarket,
-    rem: &[AccountView],
-    pass_bps: u16,
-) -> Result<()> {
-    require!(rem.len() >= 4, BinaryError::ExtRequired);
-    require!(
-        anchor_lang::address_eq(rem[0].address(), &mkt.oracle_account)
-            && anchor_lang::address_eq(rem[1].address(), &mkt.collateral_escrow)
-            && anchor_lang::address_eq(rem[2].address(), &mkt.pass_mint)
-            && anchor_lang::address_eq(rem[3].address(), &mkt.fail_mint),
-        BinaryError::WorldAccountMismatch
-    );
-    require!(world_market_closed(&rem[0]), BinaryError::VoidNotAllowed);
-    let escrow = crate::token_util::raw_token_amount(&rem[1], &mkt.token_program)?;
-    let pass_supply = crate::token_util::raw_mint_supply(&rem[2], &mkt.token_program)?;
-    let fail_supply = crate::token_util::raw_mint_supply(&rem[3], &mkt.token_program)?;
-    let need = required_split_reserve(pass_supply, fail_supply, mkt.unit_collateral, pass_bps)
-        .map_err(map_math_err)?;
-    require!(escrow >= need, BinaryError::BackingViolation);
-    Ok(())
-}
-
 #[derive(Accounts)]
 pub struct VoidMarket {
     #[account(
@@ -433,8 +454,9 @@ pub struct VoidMarket {
 
 /// Permissionless void after `decide_end_slot` with no decision: both sides pay 5000 bps
 /// (each complete set still redeems for one unit). Kind 4 needs `[world_market]` that is not
-/// determined (a determined one settles through `settle_from_oracle`); kind 5 needs the
-/// `decide_authority_split` remaining accounts and a closed World market.
+/// determined (a determined one settles through `settle_from_oracle`); kind 5 needs
+/// `[market_ext]` and the World fallback open (`slot >= world_fallback_slot`, which
+/// `init_world_market` places before `decide_end_slot`); the World `Market` is not read.
 pub fn handle_void_market(ctx: &mut Context<VoidMarket>) -> Result<()> {
     let rem = ctx.remaining_accounts();
     ctx.accounts.binary_market.acquire_lock()?;
@@ -462,7 +484,18 @@ pub fn handle_void_market(ctx: &mut Context<VoidMarket>) -> Result<()> {
             }
         }
         PREDICATE_WORLD_BACKED => {
-            require_world_closed_and_covered(&ctx.accounts.binary_market, rem, VOID_PAYOUT_BPS)?;
+            require!(!rem.is_empty(), BinaryError::ExtRequired);
+            let ext = read_market_ext(&rem[0], ctx.accounts.binary_market.address())?;
+            require!(
+                world_settle_path_open(
+                    WorldSettlePath::Void,
+                    clock.slot,
+                    ext.world_fallback_slot,
+                    ctx.accounts.binary_market.decide_end_slot,
+                    false,
+                ),
+                BinaryError::WorldFallbackNotOpen
+            );
         }
         _ => {}
     }

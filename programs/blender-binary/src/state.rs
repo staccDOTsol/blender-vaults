@@ -214,6 +214,10 @@ pub struct MarketExt {
     /// Cumulative LP fee tokens (reporting only; the tokens sit in the vaults).
     pub lp_fees_pass: u64,
     pub lp_fees_fail: u64,
+    /// World-backed markets: `settle_world` is the only settlement path before this slot
+    /// (expected World resolution + bounded grace); from it on the decider / void fallback
+    /// opens without reading the World `Market`. 0 for markets without a World link.
+    pub world_fallback_slot: u64,
     /// Speed bump `d` in slots (0 = off).
     pub bump_slots: u16,
     /// Slots after `exec_slot` during which a committed order may execute.
@@ -226,7 +230,7 @@ pub struct MarketExt {
 }
 
 const _: () = {
-    assert!(core::mem::size_of::<MarketExt>() == 456);
+    assert!(core::mem::size_of::<MarketExt>() == 464);
     assert!(core::mem::align_of::<MarketExt>() <= 8);
 };
 
@@ -262,4 +266,23 @@ pub struct MarketExtParams {
     pub order_ttl_slots: u16,
     pub taker_cap_per_slot: u64,
     pub protocol_fee_share_bps: u16,
+}
+
+/// Reads a `MarketExt` passed as a raw account (remaining accounts of the settlement
+/// instructions): owner = this program, `MarketExt` discriminator, `ext.market == market`.
+pub fn read_market_ext(view: &AccountView, market: &Address) -> Result<MarketExt> {
+    require!(view.owned_by(&crate::ID), BinaryError::ExtRequired);
+    let data = view.try_borrow()?;
+    let disc = <MarketExt as anchor_lang::Discriminator>::DISCRIMINATOR;
+    let size = core::mem::size_of::<MarketExt>();
+    require!(
+        data.len() >= disc.len() + size && &data[..disc.len()] == disc,
+        BinaryError::ExtRequired
+    );
+    let ext: MarketExt = bytemuck::pod_read_unaligned(&data[disc.len()..disc.len() + size]);
+    require!(
+        anchor_lang::address_eq(&ext.market, market),
+        BinaryError::ExtRequired
+    );
+    Ok(ext)
 }

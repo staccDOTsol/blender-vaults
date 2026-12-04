@@ -468,6 +468,92 @@ pub fn required_split_reserve(
         .ok_or(MathError::Overflow)
 }
 
+// ------------------------------------------------------- time-limited fallback ----
+//
+// A World-backed market settles from World (`settle_world`) and from nothing else until
+// `world_fallback_slot` = expected World resolution slot + a bounded grace window. From that
+// slot on, if it is still unsettled for any reason (Market layout or owner changed, account
+// closed, CPI refused, CASH escrow frozen, no result), the decider may post a scalar payout in
+// `[world_fallback_slot, decide_end_slot]` and anyone may void it (5000 bps) after
+// `decide_end_slot`. Neither fallback path reads the World `Market`. The first settlement wins.
+
+/// Smallest grace window after the expected World resolution (about one day at 400 ms).
+pub const MIN_WORLD_FALLBACK_GRACE_SLOTS: u64 = 216_000;
+/// Largest grace window (about thirty days at 400 ms).
+pub const MAX_WORLD_FALLBACK_GRACE_SLOTS: u64 = 6_480_000;
+
+/// `expected_resolution_slot + grace_slots` with the grace bounded, resolution not before the
+/// end of trading, and a non-empty decider window before `decide_end_slot`.
+pub fn world_fallback_slot(
+    mint_end_slot: u64,
+    decide_end_slot: u64,
+    expected_resolution_slot: u64,
+    grace_slots: u64,
+) -> MathResult<u64> {
+    if !(MIN_WORLD_FALLBACK_GRACE_SLOTS..=MAX_WORLD_FALLBACK_GRACE_SLOTS).contains(&grace_slots) {
+        return Err(MathError::InvalidInput);
+    }
+    if expected_resolution_slot < mint_end_slot {
+        return Err(MathError::InvalidRange);
+    }
+    let fallback = expected_resolution_slot
+        .checked_add(grace_slots)
+        .ok_or(MathError::Overflow)?;
+    if decide_end_slot <= fallback {
+        return Err(MathError::InvalidRange);
+    }
+    Ok(fallback)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldSettlePath {
+    /// Redeem the escrowed World tokens (needs World's final value; reads the `Market`).
+    SettleWorld,
+    /// Decider posts the payout (fallback; no `Market` read).
+    DeciderSplit,
+    /// Anyone voids at 5000 bps (fallback; no `Market` read).
+    Void,
+}
+
+/// Whether `path` may settle a World-backed market at `slot`.
+pub fn world_settle_path_open(
+    path: WorldSettlePath,
+    slot: u64,
+    fallback_slot: u64,
+    decide_end_slot: u64,
+    settled: bool,
+) -> bool {
+    if settled {
+        return false;
+    }
+    match path {
+        WorldSettlePath::SettleWorld => true,
+        WorldSettlePath::DeciderSplit => slot >= fallback_slot && slot <= decide_end_slot,
+        WorldSettlePath::Void => slot >= fallback_slot && slot > decide_end_slot,
+    }
+}
+
+/// `unwrap_world` before the fallback slot needs a live, undetermined World market and an
+/// unsettled vault; from the fallback slot on it needs neither (holders can always take the
+/// escrowed World tokens back).
+#[inline]
+pub fn world_unwrap_needs_market(slot: u64, fallback_slot: u64) -> bool {
+    slot < fallback_slot
+}
+
+/// Pro-rata haircut: the full `nominal` payout while the escrow covers every outstanding claim
+/// (`required`), otherwise `floor(nominal * escrow / required)`. The ratio `escrow / required`
+/// stays constant across redemptions (up to rounding toward the escrow), so order does not
+/// matter.
+pub fn haircut_payout(nominal: u64, escrow: u64, required: u64) -> MathResult<u64> {
+    if escrow >= required {
+        return Ok(nominal);
+    }
+    // escrow < required implies required > 0
+    let v = (nominal as u128) * (escrow as u128) / (required as u128);
+    u64::try_from(v).map_err(|_| MathError::Overflow)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -551,4 +637,60 @@ mod tests {
         assert_eq!(amount_ix_data(IX_SPLIT, 5)[8], 5);
         assert_eq!(update_user_settings_data(true)[8], 1);
     }
+
+    #[test]
+    fn fallback_slot_bounds() {
+        let (mint_end, exp) = (1_000u64, 5_000u64);
+        let f = world_fallback_slot(mint_end, 900_000, exp, MIN_WORLD_FALLBACK_GRACE_SLOTS).unwrap();
+        assert_eq!(f, exp + 216_000);
+        assert!(world_fallback_slot(mint_end, 900_000, exp, MIN_WORLD_FALLBACK_GRACE_SLOTS - 1).is_err());
+        assert!(world_fallback_slot(mint_end, u64::MAX, exp, MAX_WORLD_FALLBACK_GRACE_SLOTS + 1).is_err());
+        assert!(world_fallback_slot(mint_end, 900_000, mint_end - 1, 216_000).is_err(), "resolution before trading ends");
+        assert!(world_fallback_slot(mint_end, exp + 216_000, exp, 216_000).is_err(), "empty decider window");
+        assert!(world_fallback_slot(0, u64::MAX, u64::MAX - 10, 216_000).is_err(), "overflow");
+    }
+
+    #[test]
+    fn fallback_paths_open_only_after_the_slot_and_never_twice() {
+        use WorldSettlePath::*;
+        let (f, end) = (10_000u64, 20_000u64);
+        // before the fallback slot: settle_world only
+        for slot in [0u64, 9_999] {
+            assert!(world_settle_path_open(SettleWorld, slot, f, end, false));
+            assert!(!world_settle_path_open(DeciderSplit, slot, f, end, false));
+            assert!(!world_settle_path_open(Void, slot, f, end, false));
+        }
+        // decider window, then void; settle_world stays open until something settles
+        assert!(world_settle_path_open(DeciderSplit, f, f, end, false));
+        assert!(world_settle_path_open(DeciderSplit, end, f, end, false));
+        assert!(!world_settle_path_open(Void, end, f, end, false));
+        assert!(world_settle_path_open(Void, end + 1, f, end, false));
+        assert!(!world_settle_path_open(DeciderSplit, end + 1, f, end, false));
+        assert!(world_settle_path_open(SettleWorld, end + 1, f, end, false));
+        // no double settlement, whichever path came first
+        for path in [SettleWorld, DeciderSplit, Void] {
+            for slot in [0u64, f, end, end + 1] {
+                assert!(!world_settle_path_open(path, slot, f, end, true));
+            }
+        }
+        assert!(world_unwrap_needs_market(f - 1, f) && !world_unwrap_needs_market(f, f));
+    }
+
+    #[test]
+    fn haircut_is_order_independent_and_never_overpays() {
+        assert_eq!(haircut_payout(700, 10_000, 10_000).unwrap(), 700);
+        assert_eq!(haircut_payout(700, 0, 10_000).unwrap(), 0);
+        // escrow covers 60%: two holders redeem in either order and get the same ratio
+        let (mut escrow, mut required) = (6_000u64, 10_000u64);
+        let mut paid = 0;
+        for claim in [3_000u64, 7_000] {
+            let p = haircut_payout(claim, escrow, required).unwrap();
+            assert_eq!(p * 10, claim * 6);
+            escrow -= p;
+            required -= claim;
+            paid += p;
+        }
+        assert_eq!(paid, 6_000);
+    }
 }
+
