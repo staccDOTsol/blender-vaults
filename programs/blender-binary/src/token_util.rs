@@ -135,3 +135,23 @@ pub fn burn_signed<'a>(
     token_interface::burn(cpi_ctx, amount)?;
     Ok(())
 }
+
+/// Raw SPL / Token-2022 token-account amount (bytes 64..72) after an owner-program check.
+pub fn raw_token_amount(view: &AccountView, token_program: &Address) -> Result<u64> {
+    require!(view.owned_by(token_program), BinaryError::WrongWinningMint);
+    let d = view.try_borrow()?;
+    require!(d.len() >= 165, BinaryError::WrongWinningMint);
+    let mut b = [0u8; 8];
+    b.copy_from_slice(&d[64..72]);
+    Ok(u64::from_le_bytes(b))
+}
+
+/// Raw SPL / Token-2022 mint supply (bytes 36..44) after an owner-program check.
+pub fn raw_mint_supply(view: &AccountView, token_program: &Address) -> Result<u64> {
+    require!(view.owned_by(token_program), BinaryError::WrongWinningMint);
+    let d = view.try_borrow()?;
+    require!(d.len() >= 82, BinaryError::WrongWinningMint);
+    let mut b = [0u8; 8];
+    b.copy_from_slice(&d[36..44]);
+    Ok(u64::from_le_bytes(b))
+}

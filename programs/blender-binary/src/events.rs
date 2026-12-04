@@ -70,3 +70,69 @@ pub struct BinaryRedeemedEvent {
     pub payout_collateral: u64,
     pub remaining_circulation: u64,
 }
+
+#[event]
+pub struct BinaryPayoutRecordedEvent {
+    pub binary_market: anchor_lang::prelude::Address,
+    pub decision: u8,
+    pub payout_pass_bps: u16,
+    pub source: u8,
+    pub slot: u64,
+}
+
+#[event]
+pub struct DecideWindowExtendedEvent {
+    pub binary_market: anchor_lang::prelude::Address,
+    pub old_decide_end_slot: u64,
+    pub new_decide_end_slot: u64,
+    pub extensions_used: u8,
+}
+
+#[event]
+pub struct LiquidityEvent {
+    pub binary_market: anchor_lang::prelude::Address,
+    pub owner: anchor_lang::prelude::Address,
+    pub is_deposit: u8,
+    pub shares: u64,
+    pub pass_amount: u64,
+    pub fail_amount: u64,
+    pub r_pass: u64,
+    pub r_fail: u64,
+    pub liquidity_l: u64,
+}
+
+#[event]
+pub struct SwapV2Event {
+    pub binary_market: anchor_lang::prelude::Address,
+    pub trader: anchor_lang::prelude::Address,
+    pub pass_in: u8,
+    pub amount_in: u64,
+    pub amount_out: u64,
+    pub fee_tokens: u64,
+    pub r_pass: u64,
+    pub r_fail: u64,
+    pub liquidity_l: u64,
+    pub order_nonce: u64,
+}
+
+#[event]
+pub struct OrderEvent {
+    pub binary_market: anchor_lang::prelude::Address,
+    pub taker: anchor_lang::prelude::Address,
+    pub nonce: u64,
+    /// 0 committed, 1 executed, 2 cancelled or refunded
+    pub status: u8,
+    pub amount_in: u64,
+    pub exec_slot: u64,
+}
+
+#[event]
+pub struct WorldVaultEvent {
+    pub binary_market: anchor_lang::prelude::Address,
+    pub user: anchor_lang::prelude::Address,
+    /// 0 split, 1 merge, 2 wrap, 3 unwrap
+    pub op: u8,
+    pub is_yes: u8,
+    pub amount: u64,
+    pub world_raw: u64,
+}

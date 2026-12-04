@@ -7,6 +7,7 @@
 //! - Transaction submission, CU logging, Clock warping, and Custom error assertions
 
 pub mod ix;
+pub mod world;
 
 use bytemuck::{Pod, Zeroable};
 use litesvm::types::{FailedTransactionMetadata, TransactionMetadata};

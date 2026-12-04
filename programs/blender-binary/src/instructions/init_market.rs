@@ -7,9 +7,10 @@ use crate::errors::{map_math_err, BinaryError};
 use crate::events::BinaryMarketCreatedEvent;
 use crate::oracle::read_venue_cum_funding;
 use crate::state::{
-    BinaryMarket, AMM_CURVE_GAUSSIAN_PM_AMM, DECISION_UNDECIDED, PREDICATE_AUTHORITY_DECIDER,
-    PREDICATE_FUNDING_REGIME, PREDICATE_PRICE_ABOVE, PREDICATE_PRICE_RANGE_BOUND,
+    BinaryMarket, AMM_CURVE_GAUSSIAN_PM_AMM, DECISION_UNDECIDED, PREDICATE_FUNDING_REGIME,
+    PREDICATE_PRICE_ABOVE, PREDICATE_PRICE_RANGE_BOUND, PREDICATE_WORLD_MARKET,
 };
+use crate::world_cpi::require_world_open;
 
 #[derive(Accounts)]
 #[instruction(market_id: u64)]
@@ -111,10 +112,15 @@ pub fn handle_init_binary_market(
         BinaryError::InvalidPredicate
     );
     require!(unit_collateral > 0, BinaryError::ZeroAmount);
+    // Kinds 0..=4 here; kind 5 (World-backed) only through `init_world_market`.
     require!(
-        predicate_kind <= PREDICATE_AUTHORITY_DECIDER,
+        predicate_kind <= PREDICATE_WORLD_MARKET,
         BinaryError::InvalidPredicate
     );
+    if predicate_kind == PREDICATE_WORLD_MARKET {
+        // b2 reference must be a live World market of World's operator, not resolving.
+        require_world_open(ctx.accounts.oracle_account.account())?;
+    }
     require!(
         amm_curve <= AMM_CURVE_GAUSSIAN_PM_AMM,
         BinaryError::InvalidPredicate

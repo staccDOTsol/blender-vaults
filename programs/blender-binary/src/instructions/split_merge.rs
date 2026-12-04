@@ -7,7 +7,7 @@ use blender_math::{
 
 use crate::errors::{map_math_err, BinaryError};
 use crate::events::{BinaryMergedEvent, BinarySplitEvent};
-use crate::state::BinaryMarket;
+use crate::state::{BinaryMarket, PREDICATE_WORLD_BACKED};
 use crate::token_util::{burn_direct, mint_to_signed, transfer_in_delta, transfer_out_signed};
 
 #[derive(Accounts)]
@@ -47,6 +47,11 @@ pub struct SplitMergeAccounts {
 }
 
 fn validate_user_accounts(ctx: &Context<SplitMergeAccounts>, require_outcome_owner: bool) -> Result<()> {
+    // World-backed markets hold World YES/NO, not collateral: use the `*_world` instructions.
+    require!(
+        ctx.accounts.binary_market.predicate_kind != PREDICATE_WORLD_BACKED,
+        BinaryError::WrongPredicateKind
+    );
     let tp = ctx.accounts.token_program.address();
     require!(
         anchor_lang::address_eq(

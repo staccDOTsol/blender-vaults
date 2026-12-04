@@ -3,12 +3,15 @@ use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 use blender_math::{
     can_mint_at_slot, check_pm_amm_solvency, cpmm_buy_outcome, cpmm_sell_outcome,
     dynamic_pm_amm_liquidity, gaussian_pm_amm_buy_outcome, gaussian_pm_amm_sell_outcome,
-    mul_div_floor_u64, BPS,
+    gaussian_seed_reserves, grow_pro_rata, mul_div_floor_u64, BPS,
 };
 
 use crate::errors::{map_math_err, BinaryError};
 use crate::events::BinaryAmmSwapEvent;
-use crate::state::{BinaryMarket, AMM_CURVE_CPMM, AMM_CURVE_GAUSSIAN_PM_AMM, AMM_CURVE_NONE};
+use crate::state::{
+    BinaryMarket, AMM_CURVE_CPMM, AMM_CURVE_GAUSSIAN_PM_AMM, AMM_CURVE_NONE,
+    PREDICATE_WORLD_BACKED,
+};
 use crate::token_util::{
     burn_signed, mint_to_signed, transfer_in_delta, transfer_out_signed,
 };
@@ -74,6 +77,14 @@ pub fn handle_seed_binary_amm(
         BinaryError::InvalidPredicate
     );
 
+    require!(
+        !ctx.accounts.binary_market.has_ext(),
+        BinaryError::ExtMarketUseV2
+    );
+    require!(
+        ctx.accounts.binary_market.predicate_kind != PREDICATE_WORLD_BACKED,
+        BinaryError::WrongPredicateKind
+    );
     ctx.accounts.binary_market.acquire_lock()?;
 
     let clock = Clock::get()?;
@@ -127,25 +138,50 @@ pub fn handle_seed_binary_amm(
         pairs,
     )?;
 
-    // Calibrate virtual active AMM reserves strictly <= vault balances for the requested initial probability.
-    let (add_pass, add_fail) = if initial_prob_pass_bps == 5_000 {
-        (pairs, pairs)
-    } else if initial_prob_pass_bps > 5_000 {
-        let p = initial_prob_pass_bps as u64;
-        let q = BPS - p;
-        let r_pass = mul_div_floor_u64(pairs, q, p)
-            .map_err(map_math_err)?
-            .max(1)
-            .min(pairs);
-        (r_pass, pairs)
+    // Active reserves (always <= the vault balances just minted).
+    // * Empty pool, Gaussian curve: exact-price seed `y - x = L * Phi^-1(p)` (design doc
+    //   build item 2; the CPMM ratio used before opened a requested 0.62 at 0.651).
+    // * Empty pool, CPMM: the CPMM ratio, which is exact for that curve.
+    // * Non-empty pool: pro-rata top-up at the current price; `initial_prob_pass_bps` is
+    //   ignored so a later provider cannot move the price by seeding.
+    let (r_pass0, r_fail0, l_cur) = (
+        ctx.accounts.binary_market.amm_pass_reserve,
+        ctx.accounts.binary_market.amm_fail_reserve,
+        ctx.accounts.binary_market.amm_liquidity_l,
+    );
+    let pool_empty = r_pass0 == 0 && r_fail0 == 0;
+    let (add_pass, add_fail, add_l) = if pool_empty
+        && ctx.accounts.binary_market.amm_curve == AMM_CURVE_GAUSSIAN_PM_AMM
+    {
+        let seed = gaussian_seed_reserves(pairs, initial_prob_pass_bps).map_err(map_math_err)?;
+        (seed.r_pass, seed.r_fail, seed.liquidity_l)
+    } else if pool_empty {
+        if initial_prob_pass_bps == 5_000 {
+            (pairs, pairs, pairs)
+        } else if initial_prob_pass_bps > 5_000 {
+            let p = initial_prob_pass_bps as u64;
+            let q = BPS - p;
+            let r_pass = mul_div_floor_u64(pairs, q, p)
+                .map_err(map_math_err)?
+                .max(1)
+                .min(pairs);
+            (r_pass, pairs, pairs)
+        } else {
+            let p = initial_prob_pass_bps as u64;
+            let q = BPS - p;
+            let r_fail = mul_div_floor_u64(pairs, p, q)
+                .map_err(map_math_err)?
+                .max(1)
+                .min(pairs);
+            (pairs, r_fail, pairs)
+        }
     } else {
-        let p = initial_prob_pass_bps as u64;
-        let q = BPS - p;
-        let r_fail = mul_div_floor_u64(pairs, p, q)
-            .map_err(map_math_err)?
-            .max(1)
-            .min(pairs);
-        (pairs, r_fail)
+        // Scale (x, y, L) by g = pairs / max(x, y): both added legs stay <= `pairs`.
+        let den = r_pass0.max(r_fail0);
+        let new_pass = grow_pro_rata(r_pass0, pairs, den).map_err(map_math_err)?;
+        let new_fail = grow_pro_rata(r_fail0, pairs, den).map_err(map_math_err)?;
+        let new_l = grow_pro_rata(l_cur, pairs, den).map_err(map_math_err)?;
+        (new_pass - r_pass0, new_fail - r_fail0, new_l - l_cur)
     };
 
     let mkt = &mut ctx.accounts.binary_market;
@@ -163,7 +199,7 @@ pub fn handle_seed_binary_amm(
         .ok_or(BinaryError::MathOverflow)?;
     mkt.amm_liquidity_l = mkt
         .amm_liquidity_l
-        .checked_add(pairs)
+        .checked_add(add_l)
         .ok_or(BinaryError::MathOverflow)?;
 
     check_pm_amm_solvency(
@@ -288,6 +324,10 @@ pub fn handle_buy_outcome_amm(
     min_outcome_out: u64,
 ) -> Result<()> {
     validate_amm_trader_accounts(ctx, buy_pass, false)?;
+    require!(
+        !ctx.accounts.binary_market.has_ext(),
+        BinaryError::ExtMarketUseV2
+    );
     ctx.accounts.binary_market.acquire_lock()?;
 
     let clock = Clock::get()?;
@@ -483,6 +523,10 @@ pub fn handle_sell_outcome_amm(
 ) -> Result<()> {
     validate_amm_trader_accounts(ctx, sell_pass, true)?;
     require!(outcome_in > 0, BinaryError::ZeroAmount);
+    require!(
+        !ctx.accounts.binary_market.has_ext(),
+        BinaryError::ExtMarketUseV2
+    );
     ctx.accounts.binary_market.acquire_lock()?;
 
     let clock = Clock::get()?;

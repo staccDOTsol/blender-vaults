@@ -11,14 +11,17 @@
 //! - Signed perp unrealized PnL, cumulative funding accrual, margin ratio, and net vault delta
 //! - Fixed 4-quadrant SPL binary-option netting and complete-set pair conservation
 //! - Solvent split+swap CPMM and Paradigm Gaussian `pm-AMM` binary outcome pricing
+//! - `world`: World (`prediCt`) layouts, discriminators and CPI rosters shared with the tests
 
 pub mod binary;
 pub mod clmm;
 pub mod delta_neutral;
 pub mod perp;
 pub mod pm_amm;
+pub mod pm_amm_v2;
 pub mod shares;
 pub mod u256;
+pub mod world;
 
 /// Basis points denominator (`1 bps = 0.01%`, `100% = 10_000`).
 pub const BPS: u64 = 10_000;
@@ -76,5 +79,6 @@ pub use clmm::*;
 pub use delta_neutral::*;
 pub use perp::*;
 pub use pm_amm::*;
+pub use pm_amm_v2::*;
 pub use shares::*;
 pub use u256::*;

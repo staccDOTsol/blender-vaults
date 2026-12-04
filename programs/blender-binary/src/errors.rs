@@ -40,6 +40,41 @@ pub enum BinaryError {
     InvalidExternalProgram,
     #[msg("Source and destination accounts cannot alias")]
     AliasedAccounts,
+    // ---- v2 (appended; earlier codes unchanged) ----
+    #[msg("World market account is not a valid prediCt Market for this binary market")]
+    WorldMarketInvalid,
+    #[msg("World market is not determined yet")]
+    WorldNotDetermined,
+    #[msg("World market is already determined or has an indicative outcome posted")]
+    WorldResolving,
+    #[msg("Account does not match the linked World account")]
+    WorldAccountMismatch,
+    #[msg("This market needs its MarketExt for this instruction")]
+    ExtRequired,
+    #[msg("Market has a MarketExt: use the v2 AMM instructions")]
+    ExtMarketUseV2,
+    #[msg("Speed bump is active: commit the swap and execute it after the bump")]
+    SpeedBumpActive,
+    #[msg("Order cannot execute in this slot")]
+    OrderNotExecutable,
+    #[msg("Order cannot be cancelled by this signer in this slot")]
+    OrderNotCancellable,
+    #[msg("Per-slot taker size cap exceeded")]
+    TakerCapExceeded,
+    #[msg("Signer is not authorized for this market action")]
+    Unauthorized,
+    #[msg("Decide window extension refused")]
+    WindowExtensionDenied,
+    #[msg("Void is not allowed for this market now")]
+    VoidNotAllowed,
+    #[msg("World token backing would fall below outstanding PASS/FAIL")]
+    BackingViolation,
+    #[msg("Payout bps must be within 0..=10000")]
+    InvalidPayout,
+    #[msg("Pool must be empty for this instruction")]
+    PoolNotEmpty,
+    #[msg("Wrong predicate kind for this instruction")]
+    WrongPredicateKind,
 }
 
 #[inline]

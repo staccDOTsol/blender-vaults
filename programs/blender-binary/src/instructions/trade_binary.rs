@@ -4,7 +4,7 @@ use blender_math::{binary_option_net_4quad, can_mint_at_slot, check_pm_amm_solve
 
 use crate::errors::{map_math_err, BinaryError};
 use crate::events::BinaryTradedEvent;
-use crate::state::BinaryMarket;
+use crate::state::{BinaryMarket, PREDICATE_WORLD_BACKED};
 use crate::token_util::{burn_direct, mint_to_signed, transfer_in_delta, transfer_out_signed};
 
 #[derive(Accounts)]
@@ -63,6 +63,10 @@ pub fn handle_trade_binary(
     buy_price: u64,
     sell_price: u64,
 ) -> Result<()> {
+    require!(
+        ctx.accounts.binary_market.predicate_kind != PREDICATE_WORLD_BACKED,
+        BinaryError::WrongPredicateKind
+    );
     require!(
         !anchor_lang::address_eq(ctx.accounts.buyer.address(), ctx.accounts.seller.address()),
         BinaryError::SelfTradeForbidden

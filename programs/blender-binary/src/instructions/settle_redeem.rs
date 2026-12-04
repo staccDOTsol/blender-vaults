@@ -1,14 +1,25 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
-use blender_math::can_decide_at_slot;
+use blender_math::{can_decide_at_slot, world::required_split_reserve, world::side_payout};
 
-use crate::errors::BinaryError;
-use crate::events::{BinaryRedeemedEvent, BinarySettledEvent};
+use crate::errors::{map_math_err, BinaryError};
+use crate::events::{
+    BinaryPayoutRecordedEvent, BinaryRedeemedEvent, BinarySettledEvent, DecideWindowExtendedEvent,
+};
 use crate::oracle::evaluate_oracle_predicate;
 use crate::state::{
-    BinaryMarket, DECISION_FAIL, DECISION_PASS, PREDICATE_AUTHORITY_DECIDER,
+    BinaryMarket, DECISION_FAIL, DECISION_PASS, DECISION_SPLIT, DEFAULT_MAX_EXTENSION_SLOTS,
+    MAX_DECIDE_EXTENSIONS, PREDICATE_AUTHORITY_DECIDER, PREDICATE_WORLD_BACKED,
+    PREDICATE_WORLD_MARKET, VOID_PAYOUT_BPS,
 };
 use crate::token_util::{burn_direct, transfer_out_signed};
+use crate::world_cpi::{world_final_yes_bps, world_market_closed};
+
+/// `source` in `BinaryPayoutRecordedEvent`.
+pub const PAYOUT_SOURCE_DECIDER: u8 = 0;
+pub const PAYOUT_SOURCE_WORLD_READER: u8 = 1;
+pub const PAYOUT_SOURCE_VOID: u8 = 2;
+pub const PAYOUT_SOURCE_WORLD_REDEEM: u8 = 3;
 
 #[derive(Accounts)]
 pub struct SettleFromOracle {
@@ -32,8 +43,9 @@ pub fn handle_settle_from_oracle(ctx: &mut Context<SettleFromOracle>) -> Result<
         !ctx.accounts.binary_market.is_settled(),
         BinaryError::AlreadySettled
     );
+    let kind = ctx.accounts.binary_market.predicate_kind;
     require!(
-        ctx.accounts.binary_market.predicate_kind < PREDICATE_AUTHORITY_DECIDER,
+        kind < PREDICATE_AUTHORITY_DECIDER || kind == PREDICATE_WORLD_MARKET,
         BinaryError::InvalidPredicate
     );
     require!(
@@ -45,6 +57,28 @@ pub fn handle_settle_from_oracle(ctx: &mut Context<SettleFromOracle>) -> Result<
     );
 
     let clock = Clock::get()?;
+    if kind == PREDICATE_WORLD_MARKET {
+        // b2: World's final scalar value; no upper slot bound (World may resolve after
+        // decide_end_slot), trading must have stopped.
+        require!(
+            clock.slot >= ctx.accounts.binary_market.mint_end_slot,
+            BinaryError::DecideWindowClosed
+        );
+        let bps = world_final_yes_bps(ctx.accounts.oracle_account.account())?;
+        let market_addr = *ctx.accounts.binary_market.address();
+        let mkt = &mut ctx.accounts.binary_market;
+        mkt.record_payout(bps);
+        let decision = mkt.decision;
+        mkt.release_lock();
+        emit!(BinaryPayoutRecordedEvent {
+            binary_market: market_addr,
+            decision,
+            payout_pass_bps: bps,
+            source: PAYOUT_SOURCE_WORLD_READER,
+            slot: clock.slot,
+        });
+        return Ok(());
+    }
     require!(
         can_decide_at_slot(
             clock.slot,
@@ -125,8 +159,7 @@ pub fn handle_decide_authority(ctx: &mut Context<DecideAuthority>, pass: bool) -
     let decision = if pass { DECISION_PASS } else { DECISION_FAIL };
     let market_addr = *ctx.accounts.binary_market.address();
     let mkt = &mut ctx.accounts.binary_market;
-    mkt.decision = decision;
-    mkt.settled = 1;
+    mkt.record_payout(if pass { 10_000 } else { 0 });
     mkt.release_lock();
 
     emit!(BinarySettledEvent {
@@ -169,8 +202,9 @@ pub struct RedeemSettled {
     pub token_program: Interface<TokenInterface>,
 }
 
-/// Holder-signed (or Vault-PDA CPI-signed) redemption of winning outcome tokens.
-/// Requires ZERO `spl_approve` delegation — 100% composable after secondary transfers or DEX swaps!
+/// Holder-signed (or Vault-PDA CPI-signed) redemption of outcome tokens after settlement.
+/// PASS/FAIL decisions pay the winning mint `unit` per token; `DECISION_SPLIT` pays PASS
+/// `payout_pass_bps` and FAIL `10000 - payout_pass_bps` of `unit` (floor) per token.
 pub fn handle_redeem_settled(ctx: &mut Context<RedeemSettled>, amount: u64) -> Result<()> {
     require!(amount > 0, BinaryError::ZeroAmount);
     ctx.accounts.binary_market.acquire_lock()?;
@@ -178,19 +212,24 @@ pub fn handle_redeem_settled(ctx: &mut Context<RedeemSettled>, amount: u64) -> R
     let decision = ctx.accounts.binary_market.decision;
     require!(
         ctx.accounts.binary_market.settled != 0
-            && (decision == DECISION_PASS || decision == DECISION_FAIL),
+            && (decision == DECISION_PASS || decision == DECISION_FAIL || decision == DECISION_SPLIT),
         BinaryError::NotSettled
     );
 
-    let expected_winning_mint = if decision == DECISION_PASS {
-        ctx.accounts.binary_market.pass_mint
-    } else {
-        ctx.accounts.binary_market.fail_mint
-    };
+    let mint_addr = *ctx.accounts.winning_mint.address();
+    let is_pass = anchor_lang::address_eq(&mint_addr, &ctx.accounts.binary_market.pass_mint);
     require!(
-        anchor_lang::address_eq(ctx.accounts.winning_mint.address(), &expected_winning_mint),
+        is_pass || anchor_lang::address_eq(&mint_addr, &ctx.accounts.binary_market.fail_mint),
         BinaryError::WrongWinningMint
     );
+    let side_bps = ctx
+        .accounts
+        .binary_market
+        .side_payout_bps(is_pass)
+        .ok_or(BinaryError::NotSettled)?;
+    // Zero-value side: nothing to redeem (same as the v1 losing-mint rejection).
+    require!(side_bps > 0, BinaryError::WrongWinningMint);
+    let expected_winning_mint = mint_addr;
 
     let tp = ctx.accounts.token_program.address();
     let holder_addr = *ctx.accounts.holder.address();
@@ -229,21 +268,19 @@ pub fn handle_redeem_settled(ctx: &mut Context<RedeemSettled>, amount: u64) -> R
     );
 
     let unit_coll = ctx.accounts.binary_market.unit_collateral;
-    let payout_u128 = (amount as u128)
-        .checked_mul(unit_coll as u128)
-        .ok_or(BinaryError::MathOverflow)?;
-    let payout = u64::try_from(payout_u128).map_err(|_| BinaryError::MathOverflow)?;
+    let payout = side_payout(amount, unit_coll, side_bps).map_err(map_math_err)?;
     require!(
         ctx.accounts.collateral_escrow.amount() >= payout,
         BinaryError::MathOverflow
     );
 
-    let new_circ = ctx
-        .accounts
-        .binary_market
-        .circulation
-        .checked_sub(amount)
-        .ok_or(BinaryError::MathOverflow)?;
+    // `circulation` counts complete sets: winners retire one set each; under SPLIT only the
+    // PASS leg is counted so that a full redemption ends at zero.
+    let new_circ = if decision != DECISION_SPLIT || is_pass {
+        ctx.accounts.binary_market.circulation.saturating_sub(amount)
+    } else {
+        ctx.accounts.binary_market.circulation
+    };
 
     // Burn directly signed by holder / Vault PDA.
     burn_direct(
@@ -282,5 +319,219 @@ pub fn handle_redeem_settled(ctx: &mut Context<RedeemSettled>, amount: u64) -> R
         remaining_circulation: new_circ,
     });
 
+    Ok(())
+}
+
+// ------------------------------------------------------------------ split / void ----
+
+#[derive(Accounts)]
+pub struct DecideAuthoritySplit {
+    pub decider: Signer,
+
+    #[account(
+        mut,
+        seeds = [b"binary_market", &binary_market.market_id.to_le_bytes()],
+        bump = binary_market.bump
+    )]
+    pub binary_market: Account<BinaryMarket>,
+}
+
+/// Scalar decision by the stored decider (`DECISION_SPLIT`, `payout_pass_bps`).
+/// * `PREDICATE_AUTHORITY_DECIDER`: inside `[mint_end_slot, decide_end_slot]`.
+/// * `PREDICATE_WORLD_BACKED` fallback: only once the World market account is closed
+///   (remaining accounts: `[world_market, collateral_escrow, pass_mint, fail_mint]`), and the
+///   escrow must cover every outstanding PASS and FAIL at the posted value.
+pub fn handle_decide_authority_split(
+    ctx: &mut Context<DecideAuthoritySplit>,
+    payout_pass_bps: u16,
+) -> Result<()> {
+    require!(payout_pass_bps <= 10_000, BinaryError::InvalidPayout);
+    let rem = ctx.remaining_accounts();
+    ctx.accounts.binary_market.acquire_lock()?;
+    require!(
+        anchor_lang::address_eq(
+            ctx.accounts.decider.address(),
+            &ctx.accounts.binary_market.decider
+        ),
+        BinaryError::UnauthorizedDecider
+    );
+    require!(
+        !ctx.accounts.binary_market.is_settled(),
+        BinaryError::AlreadySettled
+    );
+    let clock = Clock::get()?;
+    match ctx.accounts.binary_market.predicate_kind {
+        PREDICATE_AUTHORITY_DECIDER => {
+            require!(
+                can_decide_at_slot(
+                    clock.slot,
+                    ctx.accounts.binary_market.mint_end_slot,
+                    ctx.accounts.binary_market.decide_end_slot,
+                ),
+                BinaryError::DecideWindowClosed
+            );
+        }
+        PREDICATE_WORLD_BACKED => {
+            require!(
+                clock.slot >= ctx.accounts.binary_market.mint_end_slot,
+                BinaryError::DecideWindowClosed
+            );
+            require_world_closed_and_covered(&ctx.accounts.binary_market, rem, payout_pass_bps)?;
+        }
+        _ => return Err(BinaryError::InvalidPredicate.into()),
+    }
+
+    let market_addr = *ctx.accounts.binary_market.address();
+    let mkt = &mut ctx.accounts.binary_market;
+    mkt.record_payout(payout_pass_bps);
+    let decision = mkt.decision;
+    mkt.release_lock();
+    emit!(BinaryPayoutRecordedEvent {
+        binary_market: market_addr,
+        decision,
+        payout_pass_bps,
+        source: PAYOUT_SOURCE_DECIDER,
+        slot: clock.slot,
+    });
+    Ok(())
+}
+
+/// `[world_market, collateral_escrow, pass_mint, fail_mint]`: World market closed, escrow
+/// covers every outstanding PASS/FAIL at `pass_bps`.
+fn require_world_closed_and_covered(
+    mkt: &BinaryMarket,
+    rem: &[AccountView],
+    pass_bps: u16,
+) -> Result<()> {
+    require!(rem.len() >= 4, BinaryError::ExtRequired);
+    require!(
+        anchor_lang::address_eq(rem[0].address(), &mkt.oracle_account)
+            && anchor_lang::address_eq(rem[1].address(), &mkt.collateral_escrow)
+            && anchor_lang::address_eq(rem[2].address(), &mkt.pass_mint)
+            && anchor_lang::address_eq(rem[3].address(), &mkt.fail_mint),
+        BinaryError::WorldAccountMismatch
+    );
+    require!(world_market_closed(&rem[0]), BinaryError::VoidNotAllowed);
+    let escrow = crate::token_util::raw_token_amount(&rem[1], &mkt.token_program)?;
+    let pass_supply = crate::token_util::raw_mint_supply(&rem[2], &mkt.token_program)?;
+    let fail_supply = crate::token_util::raw_mint_supply(&rem[3], &mkt.token_program)?;
+    let need = required_split_reserve(pass_supply, fail_supply, mkt.unit_collateral, pass_bps)
+        .map_err(map_math_err)?;
+    require!(escrow >= need, BinaryError::BackingViolation);
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct VoidMarket {
+    #[account(
+        mut,
+        seeds = [b"binary_market", &binary_market.market_id.to_le_bytes()],
+        bump = binary_market.bump
+    )]
+    pub binary_market: Account<BinaryMarket>,
+}
+
+/// Permissionless void after `decide_end_slot` with no decision: both sides pay 5000 bps
+/// (each complete set still redeems for one unit). Kind 4 needs `[world_market]` that is not
+/// determined (a determined one settles through `settle_from_oracle`); kind 5 needs the
+/// `decide_authority_split` remaining accounts and a closed World market.
+pub fn handle_void_market(ctx: &mut Context<VoidMarket>) -> Result<()> {
+    let rem = ctx.remaining_accounts();
+    ctx.accounts.binary_market.acquire_lock()?;
+    require!(
+        !ctx.accounts.binary_market.is_settled(),
+        BinaryError::AlreadySettled
+    );
+    let clock = Clock::get()?;
+    require!(
+        clock.slot > ctx.accounts.binary_market.decide_end_slot,
+        BinaryError::VoidNotAllowed
+    );
+    match ctx.accounts.binary_market.predicate_kind {
+        PREDICATE_WORLD_MARKET => {
+            require!(!rem.is_empty(), BinaryError::ExtRequired);
+            require!(
+                anchor_lang::address_eq(rem[0].address(), &ctx.accounts.binary_market.oracle_account),
+                BinaryError::WorldAccountMismatch
+            );
+            if !world_market_closed(&rem[0]) {
+                require!(
+                    world_final_yes_bps(&rem[0]).is_err(),
+                    BinaryError::VoidNotAllowed
+                );
+            }
+        }
+        PREDICATE_WORLD_BACKED => {
+            require_world_closed_and_covered(&ctx.accounts.binary_market, rem, VOID_PAYOUT_BPS)?;
+        }
+        _ => {}
+    }
+    let market_addr = *ctx.accounts.binary_market.address();
+    let mkt = &mut ctx.accounts.binary_market;
+    mkt.record_payout(VOID_PAYOUT_BPS);
+    let decision = mkt.decision;
+    mkt.release_lock();
+    emit!(BinaryPayoutRecordedEvent {
+        binary_market: market_addr,
+        decision,
+        payout_pass_bps: VOID_PAYOUT_BPS,
+        source: PAYOUT_SOURCE_VOID,
+        slot: clock.slot,
+    });
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct ExtendDecideWindow {
+    pub decider: Signer,
+
+    #[account(
+        mut,
+        seeds = [b"binary_market", &binary_market.market_id.to_le_bytes()],
+        bump = binary_market.bump
+    )]
+    pub binary_market: Account<BinaryMarket>,
+}
+
+/// Guarded extension of `decide_end_slot` by the decider of a `PREDICATE_AUTHORITY_DECIDER`
+/// market: only while undecided and before the current window ends (an expired window stays
+/// expired, so the merge and void fallbacks cannot be revoked), forward only, at most
+/// `DEFAULT_MAX_EXTENSION_SLOTS` per call and `MAX_DECIDE_EXTENSIONS` per market.
+pub fn handle_extend_decide_window(
+    ctx: &mut Context<ExtendDecideWindow>,
+    new_decide_end_slot: u64,
+) -> Result<()> {
+    ctx.accounts.binary_market.acquire_lock()?;
+    let mkt = &ctx.accounts.binary_market;
+    require!(
+        mkt.predicate_kind == PREDICATE_AUTHORITY_DECIDER,
+        BinaryError::InvalidPredicate
+    );
+    require!(
+        anchor_lang::address_eq(ctx.accounts.decider.address(), &mkt.decider),
+        BinaryError::UnauthorizedDecider
+    );
+    require!(!mkt.is_settled(), BinaryError::AlreadySettled);
+    let clock = Clock::get()?;
+    let old = mkt.decide_end_slot;
+    require!(
+        clock.slot <= old
+            && new_decide_end_slot > old
+            && new_decide_end_slot - old <= DEFAULT_MAX_EXTENSION_SLOTS
+            && mkt.extensions_used() < MAX_DECIDE_EXTENSIONS,
+        BinaryError::WindowExtensionDenied
+    );
+    let market_addr = *ctx.accounts.binary_market.address();
+    let mkt = &mut ctx.accounts.binary_market;
+    mkt.decide_end_slot = new_decide_end_slot;
+    let used = mkt.extensions_used() + 1;
+    mkt.set_extensions_used(used);
+    mkt.release_lock();
+    emit!(DecideWindowExtendedEvent {
+        binary_market: market_addr,
+        old_decide_end_slot: old,
+        new_decide_end_slot,
+        extensions_used: used,
+    });
     Ok(())
 }

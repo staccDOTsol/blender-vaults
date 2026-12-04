@@ -9,6 +9,7 @@ pub mod oracle;
 pub mod predict_adapter;
 pub mod state;
 pub mod token_util;
+pub mod world_cpi;
 
 pub use errors::*;
 pub use events::*;
@@ -127,5 +128,153 @@ pub mod blender_binary {
         min_out: u64,
     ) -> Result<()> {
         handle_route_predict_pm_amm(ctx, amount_in, buy_yes, min_out)
+    }
+
+    // ---- settlement: scalar, void, guarded window extension (design doc item 5) ----
+
+    #[discrim = 11]
+    pub fn decide_authority_split(
+        ctx: &mut Context<DecideAuthoritySplit>,
+        payout_pass_bps: u16,
+    ) -> Result<()> {
+        handle_decide_authority_split(ctx, payout_pass_bps)
+    }
+
+    #[discrim = 12]
+    pub fn void_market(ctx: &mut Context<VoidMarket>) -> Result<()> {
+        handle_void_market(ctx)
+    }
+
+    #[discrim = 13]
+    pub fn extend_decide_window(
+        ctx: &mut Context<ExtendDecideWindow>,
+        new_decide_end_slot: u64,
+    ) -> Result<()> {
+        handle_extend_decide_window(ctx, new_decide_end_slot)
+    }
+
+    // ---- v2 AMM: LP shares, L(t) scaling, swaps, speed bump (items 2, 3, 4, in-play) ----
+
+    #[discrim = 14]
+    pub fn init_market_ext(ctx: &mut Context<InitMarketExt>, params: MarketExtParams) -> Result<()> {
+        handle_init_market_ext(ctx, params)
+    }
+
+    #[discrim = 15]
+    pub fn update_market_ext(
+        ctx: &mut Context<UpdateMarketExt>,
+        params: MarketExtParams,
+    ) -> Result<()> {
+        handle_update_market_ext(ctx, params)
+    }
+
+    #[discrim = 16]
+    pub fn seed_amm_v2(
+        ctx: &mut Context<LiquidityV2>,
+        pairs: u64,
+        initial_prob_pass_bps: u16,
+    ) -> Result<()> {
+        handle_seed_amm_v2(ctx, pairs, initial_prob_pass_bps)
+    }
+
+    #[discrim = 17]
+    pub fn deposit_liquidity(
+        ctx: &mut Context<LiquidityV2>,
+        max_pass: u64,
+        max_fail: u64,
+        min_shares: u64,
+    ) -> Result<()> {
+        handle_deposit_liquidity(ctx, max_pass, max_fail, min_shares)
+    }
+
+    #[discrim = 18]
+    pub fn withdraw_liquidity(
+        ctx: &mut Context<LiquidityV2>,
+        shares: u64,
+        min_pass: u64,
+        min_fail: u64,
+    ) -> Result<()> {
+        handle_withdraw_liquidity(ctx, shares, min_pass, min_fail)
+    }
+
+    #[discrim = 19]
+    pub fn sync_liquidity(ctx: &mut Context<SyncLiquidity>) -> Result<()> {
+        handle_sync_liquidity(ctx)
+    }
+
+    #[discrim = 20]
+    pub fn sweep_fees(ctx: &mut Context<SweepFees>) -> Result<()> {
+        handle_sweep_fees(ctx)
+    }
+
+    #[discrim = 21]
+    pub fn swap_v2(
+        ctx: &mut Context<SwapV2>,
+        amount_in: u64,
+        pass_in: bool,
+        min_out: u64,
+    ) -> Result<()> {
+        handle_swap_v2(ctx, amount_in, pass_in, min_out)
+    }
+
+    #[discrim = 22]
+    pub fn commit_swap(
+        ctx: &mut Context<CommitSwap>,
+        nonce: u64,
+        amount_in: u64,
+        pass_in: bool,
+        min_out: u64,
+    ) -> Result<()> {
+        handle_commit_swap(ctx, nonce, amount_in, pass_in, min_out)
+    }
+
+    #[discrim = 23]
+    pub fn execute_swap(ctx: &mut Context<SettleOrder>) -> Result<()> {
+        handle_execute_swap(ctx)
+    }
+
+    #[discrim = 24]
+    pub fn cancel_swap(ctx: &mut Context<SettleOrder>) -> Result<()> {
+        handle_cancel_swap(ctx)
+    }
+
+    // ---- World-backed vault (b4, design doc item 6) ----
+
+    #[discrim = 25]
+    pub fn init_world_market(
+        ctx: &mut Context<InitWorldMarket>,
+        params: InitWorldMarketParams,
+    ) -> Result<()> {
+        handle_init_world_market(ctx, params)
+    }
+
+    #[discrim = 26]
+    pub fn init_world_settings(ctx: &mut Context<InitWorldSettings>) -> Result<()> {
+        handle_init_world_settings(ctx)
+    }
+
+    #[discrim = 27]
+    pub fn split_mint_world(ctx: &mut Context<WorldSets>, pairs: u64) -> Result<()> {
+        handle_split_mint_world(ctx, pairs)
+    }
+
+    #[discrim = 28]
+    pub fn merge_burn_world(ctx: &mut Context<WorldSets>, pairs: u64) -> Result<()> {
+        handle_merge_burn_world(ctx, pairs)
+    }
+
+    #[discrim = 29]
+    pub fn wrap_world(ctx: &mut Context<WrapWorld>, amount: u64, is_yes: bool) -> Result<()> {
+        handle_wrap_world(ctx, amount, is_yes)
+    }
+
+    #[discrim = 30]
+    pub fn unwrap_world(ctx: &mut Context<WrapWorld>, amount: u64, is_yes: bool) -> Result<()> {
+        handle_unwrap_world(ctx, amount, is_yes)
+    }
+
+    #[discrim = 31]
+    pub fn settle_world(ctx: &mut Context<WorldSets>) -> Result<()> {
+        handle_settle_world(ctx)
     }
 }
