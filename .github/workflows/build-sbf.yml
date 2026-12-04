@@ -1,0 +1,31 @@
+name: build-sbf
+on:
+  push:
+    branches: [blender-binary-v2]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Agave CLI 3.1.10
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Versions
+        run: solana --version && cargo build-sbf --version
+      - name: Build blender_binary for sBPF v0 (what mainnet accepts)
+        run: cargo build-sbf --tools-version v1.57 --arch v0 --manifest-path programs/blender-binary/Cargo.toml
+      - name: Check ELF
+        run: |
+          ls -l target/deploy/
+          sha256sum target/deploy/blender_binary.so
+          python3 -c "import struct;d=open('target/deploy/blender_binary.so','rb').read(64);m=struct.unpack('<H',d[18:20])[0];f=struct.unpack('<I',d[48:52])[0];print('e_machine',m,'e_flags',f);assert f==0,'not sBPF v0'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender_binary-v0
+          path: target/deploy/blender_binary.so
+          if-no-files-found: error
